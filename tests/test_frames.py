@@ -13,8 +13,9 @@ import struct
 import pytest
 
 from smartroad.survey.frames import (EDGE_TOLERANCE_S, MIN_STEP_M, Track,
-                                     TrackPoint, frame_spacing_m, haversine_m,
-                                     read_gpx, video_start_time)
+                                     TrackPoint, _space_by_distance,
+                                     frame_spacing_m, haversine_m, read_gpx,
+                                     video_start_time)
 
 # A degree of latitude is about 111 km; these two are 0.001 deg apart.
 LAT, LON = 41.27, 69.2875
@@ -180,6 +181,60 @@ def test_frame_spacing_is_the_gap_between_consecutive_frames():
     assert frame_spacing_m(frames[:1]) == []
 
 
+# --------------------------------------------------------- spacing by distance
+
+def _frames(chainages):
+    from smartroad.survey.frames import GeoFrame
+    base = _dt.datetime(2026, 8, 3, 11, 38, tzinfo=_dt.timezone.utc)
+    return [GeoFrame(i / 30.0, base + _dt.timedelta(seconds=i / 30.0),
+                     LAT, LON, c, 6.0) for i, c in enumerate(chainages)]
+
+
+def test_spacing_never_exceeds_what_was_asked_for():
+    """The whole point. Keeping the first frame past the threshold instead of
+    the last one before it overshoots, and every overshoot is road nobody
+    measured -- 70 m of Yangizamon, in slivers too small to notice singly."""
+    dense = _frames([i * 0.21 for i in range(400)])
+    kept = _space_by_distance(dense, 3.83)
+    assert max(frame_spacing_m(kept)) <= 3.83
+    # and it is not achieving that by keeping everything
+    assert len(kept) < len(dense) / 10
+
+
+def test_spacing_by_distance_keeps_the_ends():
+    dense = _frames([i * 0.21 for i in range(400)])
+    kept = _space_by_distance(dense, 3.83)
+    assert kept[0] is dense[0]
+    assert kept[-1].chainage_m <= dense[-1].chainage_m
+
+
+def test_it_keeps_far_fewer_frames_than_it_was_given():
+    dense = _frames([i * 0.2 for i in range(500)])       # 100 m at 0.2 m steps
+    kept = _space_by_distance(dense, 4.0)
+    assert len(kept) < len(dense) / 15
+
+
+def test_a_stationary_vehicle_contributes_one_frame_not_thirty():
+    """No chainage advanced means no new road in front of the camera."""
+    stopped = _frames([12.0] * 90)                        # three seconds parked
+    assert len(_space_by_distance(stopped, 3.83)) == 1
+
+
+def test_a_gap_the_vehicle_was_too_fast_to_close_is_kept_not_hidden():
+    """Where even consecutive frames are further apart than the band is deep,
+    the gap is real. Dropping the frame would not close it and would lose the
+    only measurement of that stretch."""
+    fast = _frames([0.0, 9.0, 18.0, 27.0])
+    kept = _space_by_distance(fast, 3.83)
+    assert len(kept) == len(fast)
+    assert max(frame_spacing_m(kept)) > 3.83
+
+
+def test_spacing_by_distance_handles_nothing_and_one():
+    assert _space_by_distance([], 3.0) == []
+    assert len(_space_by_distance(_frames([5.0]), 3.0)) == 1
+
+
 # ------------------------------------------------------- end to end, needs ffmpeg
 
 needs_ffmpeg = pytest.mark.skipif(
@@ -242,3 +297,33 @@ def test_offset_corrects_a_container_stamped_at_the_wrong_moment(tmp_path, clip)
         locate_frames(clip, gpx, every_s=1.0)
     frames = locate_frames(clip, gpx, every_s=1.0, offset_s=3600.0)
     assert len(frames) == 6
+
+
+@needs_ffmpeg
+def test_sampling_by_distance_beats_sampling_by_time_for_coverage(tmp_path, clip):
+    """Six seconds at a steady 6 m/s: one second apart is 6 m, which a 3.8 m
+    band cannot tile. Asking for 3.8 m gets frames that can."""
+    from smartroad.survey.frames import locate_frames
+    gpx = _gpx(tmp_path / "t.gpx",
+               [(s, LAT + 0.000054 * s, LON) for s in range(0, 30, 5)])
+    by_time = locate_frames(clip, gpx, every_s=1.0)
+    by_distance = locate_frames(clip, gpx, every_m=3.8)
+    assert max(frame_spacing_m(by_time)) > 3.8
+    assert max(frame_spacing_m(by_distance)) <= 3.8
+    assert len(by_distance) > len(by_time)
+
+
+@needs_ffmpeg
+def test_max_frames_still_caps_a_distance_sampled_run(tmp_path, clip):
+    from smartroad.survey.frames import locate_frames
+    gpx = _gpx(tmp_path / "t.gpx",
+               [(s, LAT + 0.000054 * s, LON) for s in range(0, 30, 5)])
+    assert len(locate_frames(clip, gpx, every_m=1.0, max_frames=4)) == 4
+
+
+@needs_ffmpeg
+def test_a_distance_of_zero_is_refused_rather_than_looping(tmp_path, clip):
+    from smartroad.survey.frames import locate_frames
+    gpx = _gpx(tmp_path / "t.gpx", [(s, LAT + 0.0001 * s, LON) for s in range(0, 30, 5)])
+    with pytest.raises(ValueError, match="every_m must be positive"):
+        locate_frames(clip, gpx, every_m=0.0)

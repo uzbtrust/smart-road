@@ -291,3 +291,26 @@ def assess_sections(sections: list["Section"], detections_by_frame, camera, *,
                                      graded.max_cdv, graded.q, area, merged,
                                      graded.deduct_values, graded.excluded))
     return out
+
+
+def spacing_for_coverage(camera, roi: tuple[int, int, int, int] | None = None,
+                         near_m: float = 3.0, far_m: float = 15.0) -> float:
+    """How far apart frames may be and still tile the road with no gap.
+
+    The depth of the band a frame really measures, which is what
+    `locate_frames(every_m=...)` wants. Asking for this rather than guessing an
+    interval is the difference between 100 % coverage and the 44.8 % the first
+    Yangizamon pass achieved while its settings claimed 3-15 m.
+
+    Note what it does *not* account for: whether a distress 6 m away is still
+    measurable once it is there. Geometry says the pixel is covered; the width
+    measurement says severity is only reliable to about 4 m at 1080p. Coverage
+    and reliability are different questions and this answers the first.
+    """
+    near, far = effective_band(camera, roi, near_m, far_m)
+    depth = far - near
+    if depth <= 0:
+        raise ValueError(
+            "the camera and roi measure no road at all; check the sky cut-off "
+            "and the pitch before asking how to space frames")
+    return depth

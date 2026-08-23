@@ -30,7 +30,7 @@ from __future__ import annotations
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterator
+from typing import Iterator, Sequence
 
 
 @dataclass(frozen=True)
@@ -122,19 +122,32 @@ def _resize(image, long_side: int | None):
 
 def iter_frames(path: str | Path, every_s: float = 1.0,
                 max_frames: int | None = None,
-                long_side: int | None = None) -> Iterator[tuple[float, "object"]]:
+                long_side: int | None = None,
+                at_times: Sequence[float] | None = None
+                ) -> Iterator[tuple[float, "object"]]:
     """Yield ``(seconds, PIL.Image)`` for each sampled frame.
 
     Frames are reached by seeking rather than by decoding the whole clip: at one
     sample a second, decoding every frame throws away 59 out of 60 of the work.
+
+    `at_times` decodes exactly the timestamps given and ignores `every_s`. It
+    exists because `locate_frames(every_m=...)` chooses frames by distance
+    travelled, and the two halves of the survey have to agree on which frames
+    exist rather than each deciding separately -- a grading path that decodes a
+    different set from the one that was georeferenced produces sections graded
+    on frames that were never placed.
     """
     from PIL import Image
 
     cv2 = _cv2()
     info = probe_video(path)
+    if at_times is None:
+        times = frame_times(info, every_s, max_frames)
+    else:
+        times = list(at_times)[:max_frames] if max_frames else list(at_times)
     cap = _open(info.path)
     try:
-        for t in frame_times(info, every_s, max_frames):
+        for t in times:
             cap.set(cv2.CAP_PROP_POS_MSEC, t * 1000.0)
             ok, bgr = cap.read()
             if not ok or bgr is None:

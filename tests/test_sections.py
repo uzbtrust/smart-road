@@ -13,7 +13,8 @@ import pytest
 from smartroad.survey.frames import GeoFrame
 from smartroad.survey.sections import (MIN_SLICE_M, FrameWindow, assess_sections,
                                        coverage_report, effective_band,
-                                       disjoint_windows, split_into_sections)
+                                       disjoint_windows, spacing_for_coverage,
+                                       split_into_sections)
 
 BASE = _dt.datetime(2026, 8, 3, 11, 38, tzinfo=_dt.timezone.utc)
 NEAR, FAR = 3.0, 15.0
@@ -312,3 +313,44 @@ def test_tiling_the_effective_band_reports_the_gaps_it_leaves(camera):
     rep = coverage_report(w)
     assert rep["coverage_fraction"] < 0.7
     assert rep["largest_gap_m"] > 2.0
+
+
+# ------------------------------------------------- spacing for full coverage
+
+def test_spacing_for_coverage_is_the_depth_of_the_band(camera):
+    cam = camera
+    roi = (0, int(cam.height * 0.45), cam.width, cam.height)
+    near, far = effective_band(cam, roi, 3.0, 15.0)
+    assert spacing_for_coverage(cam, roi, 3.0, 15.0) == pytest.approx(far - near)
+
+
+def test_spacing_for_coverage_refuses_a_camera_that_measures_nothing(camera):
+    """A region one pixel tall at the top of the frame holds no road at all,
+    and there is no spacing that fixes that."""
+    cam = camera
+    roi = (0, 0, cam.width, 1)
+    with pytest.raises(ValueError, match="measure no road at all"):
+        spacing_for_coverage(cam, roi, 3.0, 15.0)
+
+
+def test_frames_spaced_at_that_distance_tile_the_road_with_no_gap(camera):
+    """The claim the whole helper exists to make good on."""
+    cam = camera
+    roi = (0, int(cam.height * 0.45), cam.width, cam.height)
+    near, far = effective_band(cam, roi, 3.0, 15.0)
+    step = spacing_for_coverage(cam, roi, 3.0, 15.0)
+    geo = frames(*[i * step for i in range(40)])
+    report = coverage_report(disjoint_windows(geo, near_m=near, far_m=far))
+    assert report["coverage_fraction"] == pytest.approx(1.0)
+    assert report["gap_m"] == pytest.approx(0.0, abs=1e-6)
+
+
+def test_frames_spaced_wider_than_the_band_leave_measurable_gaps(camera):
+    cam = camera
+    roi = (0, int(cam.height * 0.45), cam.width, cam.height)
+    near, far = effective_band(cam, roi, 3.0, 15.0)
+    step = spacing_for_coverage(cam, roi, 3.0, 15.0)
+    geo = frames(*[i * step * 1.6 for i in range(40)])
+    report = coverage_report(disjoint_windows(geo, near_m=near, far_m=far))
+    assert report["coverage_fraction"] < 0.7
+    assert report["largest_gap_m"] > 0

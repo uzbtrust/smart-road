@@ -47,7 +47,7 @@ birga aytilishi shart. `Section.coverage_fraction` aynan shuning uchun bor.
 
 ---
 
-## 3. To'liq qamrovga ikki yo'l
+## 3. To'liq qamrovga uch yo'l
 
 **A. Osmon kesimini pasaytirish** — bepul, qo'shimcha hisob talab qilmaydi:
 
@@ -55,31 +55,72 @@ birga aytilishi shart. `Section.coverage_fraction` aynan shuning uchun bor.
 |---|---|---|
 | 0.45 | 3.0–6.8 m | 44.8 % |
 | 0.35 | 3.0–10.4 m | 81.3 % |
-| **0.25** | **3.0–15.0 m** | **100 %** |
+| 0.25 | 3.0–15.0 m | 100 % |
 
-**B. Tez-tez namuna olish** — hisob narxi oshadi:
+**B. Tez-tez namuna olish** — vaqt bo'yicha, hisob narxi oshadi:
 
 | Interval | Kadrlar | Qamrov |
 |---|---|---|
 | 1.0 s | 286 | 44.8 % |
 | 0.5 s | 573 | 83.9 % |
-| **0.35 s** | **818** | **100 %** |
+| 0.35 s | 818 | 100 % |
+
+**C. Masofa bo'yicha namuna olish** — `locate_frames(every_m=...)`:
+
+| Qadam | Kadrlar | Qamrov | Ko'rilmagan | Eng katta bo'shliq |
+|---|---|---|---|---|
+| **3.83 m** | **491** | **100.0 %** | **0.0 m** | **0.00 m** |
 
 ---
 
-## 4. Qaysi biri to'g'ri
+## 4. Nima uchun C varianti to'g'ri
 
-A varianti bepul, lekin **bepulligi aldamchi**. Osmon kesimini pasaytirish
-detektorni kadrning yuqori qismida ishlashga majbur qiladi, u yerda asfalt
-kichik va nuqson piksellari kam. §4.2 da o'lchanganidek, 1080p da 10 mm yoriq
-3.5 m da ≈ 4 piksel, 9 m da 2 pikseldan kam. 15 m dagi "aniqlash" geometrik
-jihatdan qamrovga kiradi, lekin o'lchov sifatida ishonchsiz.
+Vaqt bo'yicha namuna olish **ikki tomondan ham** noto'g'ri. Yangizamonda bir
+soniya 6.3 m, tasma esa atigi 3.83 m — har ikki kadr orasida 2.5 m yo'l
+ko'rilmaydi. Ayni paytda mashina chorrahalarda deyarli to'xtaganda o'sha bir
+soniya bir necha santimetr beradi: 286 kadrdan **87 tasi qirqildi, 4 tasi
+butunlay tashlandi** — hisoblangan, keyin uloqtirilgan ish.
 
-Shuning uchun tavsiya: **osmon kesimi 0.45 da qolsin, namuna oralig'i 0.35 s
-ga tushirilsin.** Qamrov 100 % bo'ladi va har bir o'lchangan metr ishonchli
-tasma ichida bo'ladi. Narxi — 2.9 barobar hisob, bu esa bir martalik so'rov
-uchun arzimas.
+Kadr o'lchaydigan tasma chuqurligi — bu **masofa, davomiylik emas**. Shuning
+uchun to'g'ri qadam ham masofa bo'lishi kerak. Natija: 0.35 s ga nisbatan
+**41 % kamroq kadr** (491 va 818), qamrov esa qat'iy yaxshiroq — bo'shliq
+umuman yo'q.
 
-4K yozuvda (`IMG_9769/9770.MOV`, 3840×2160) ishonchli tasma uzunroq bo'ladi va
-ikkala parametr ham yumshaydi — lekin ularda GPX yo'q, shuning uchun hozircha
-kilometrajga bog'lab bo'lmaydi.
+`spacing_for_coverage(camera, roi, near_m, far_m)` shu qadamni geometriyadan
+o'zi hisoblab beradi, taxmin qilish shart emas:
+
+```bash
+python tools/section_baseline.py --every-m
+```
+
+A varianti bepul, lekin **bepulligi aldamchi**: osmon kesimini pasaytirish
+detektorni kadrning yuqori qismida ishlashga majbur qiladi, u yerda 10 mm
+yoriq 9 m da 2 pikseldan kam bo'ladi. 15 m dagi "aniqlash" geometrik jihatdan
+qamrovga kiradi, o'lchov sifatida esa ishonchsiz.
+
+---
+
+## 5. Qamrov tuzatildi, aniqlik tuzatilmadi
+
+2026-08-24 da to'liq qamrov bilan qayta o'lchandi
+(`reports/baselines/2026-08_fullcoverage.json`):
+
+| | Oldin (44.8 %) | Keyin (100 %) |
+|---|---|---|
+| Kadrlar | 286 | 491 |
+| Bo'lak maydoni | ~1 000 m² | ~2 285 m² |
+| Aniqlanishlar | 631 | 866 |
+| **Qo'l o'lchoviga farq** | **+23.6** | **+25.0** |
+| `block_crack` | 2 | **0** |
+
+⚠️ **Qamrovni tuzatish aniqlikni tuzatmadi — farq bir oz kattalashdi.**
+
+Bu muhim natija. Ilgari S6 bo'lagi 65.2 ko'rsatgan edi, endi 82.3 (+17.1):
+eski 44.8 % qamrov tasodifan yomon uchastkani ushlagan ekan. Ya'ni eski
+raqamlar shunchaki noto'g'ri emas, **beqaror** ham edi — o'lchov yo'lning
+qaysi yarmiga tushganiga bog'liq edi.
+
+Endi butun ko'cha o'lchanadi va farqning sababi bittagina qoldi: **model**.
+491 kadrda bloksimon yoriq **nol marta** topildi, professorning qo'l
+o'lchovida esa u CDL ning 46 % i. Qolgan +25 punkt shundan va jiddiylikni
+taxmin qilishdan kelib chiqadi — namuna olishdan emas.

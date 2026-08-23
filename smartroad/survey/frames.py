@@ -260,12 +260,29 @@ class Track:
 
 
 def locate_frames(video: str | Path, gpx: str | Path, *,
-                  every_s: float = 1.0, max_frames: int | None = None,
+                  every_s: float = 1.0, every_m: float | None = None,
+                  max_frames: int | None = None,
                   offset_s: float = 0.0) -> list[GeoFrame]:
     """Place each sampled frame of `video` on the track in `gpx`.
 
     Sampling times come from `video.frame_times`, so this and the grading path
     agree on which frames exist rather than each deciding separately.
+
+    `every_m` samples by distance travelled instead of by elapsed time, and it
+    is the better choice whenever coverage matters. A frame measures a band of
+    fixed depth ahead of the camera -- 3.8 m on 16:9 footage at the default sky
+    cut-off -- so the spacing that tiles the road exactly is a distance, not a
+    duration. A fixed interval is wrong in both directions at once: on the
+    Yangizamon drive one second is 6.3 m and leaves 2.5 m of road unseen
+    between every pair of frames, while at the junctions where the car slowed
+    to walking pace the same interval produced frames a few centimetres apart,
+    87 of which had to be trimmed away and 4 discarded outright. Sampling every
+    3.8 m instead reaches full coverage with far fewer frames than the 0.35 s
+    that would be needed to close the gap at speed.
+
+    Candidates are taken at the video's own frame period and kept greedily, so
+    every returned `t_s` is a real frame and the cost of the finer grid is
+    arithmetic, not decoding.
 
     `offset_s` is added to the video's start before the lookup, for containers
     whose creation time is the end of the recording or is written in local time.
@@ -273,6 +290,8 @@ def locate_frames(video: str | Path, gpx: str | Path, *,
     overlap check below refuses rather than producing a chainage that looks
     plausible and is not.
     """
+    if every_m is not None and every_m <= 0:
+        raise ValueError(f"every_m must be positive, got {every_m}")
     from smartroad.survey.video import frame_times, probe_video
 
     track = Track(read_gpx(gpx))
@@ -287,12 +306,56 @@ def locate_frames(video: str | Path, gpx: str | Path, *,
             f"track runs {track.start.isoformat()}..{track.end.isoformat()}; "
             "they do not overlap. Pass offset_s if the clocks differ.")
 
-    out: list[GeoFrame] = []
-    for t_s in frame_times(info, every_s=every_s, max_frames=max_frames):
+    if every_m is None:
+        candidates = frame_times(info, every_s=every_s, max_frames=max_frames)
+    else:
+        # The native frame period, floored so a mis-reported fps cannot ask for
+        # a million candidates. Nothing is decoded here, only timestamps.
+        period = 1.0 / info.fps if info.fps > 0 else every_s
+        candidates = frame_times(info, every_s=max(period, 1e-3))
+
+    placed = []
+    for t_s in candidates:
         when = started + _dt.timedelta(seconds=t_s)
         lat, lon, chainage, speed = track.at(when)
-        out.append(GeoFrame(t_s, when, lat, lon, chainage, speed))
-    return out
+        placed.append(GeoFrame(t_s, when, lat, lon, chainage, speed))
+
+    if every_m is not None:
+        placed = _space_by_distance(placed, every_m)
+    return placed[:max_frames] if max_frames else placed
+
+
+def _space_by_distance(frames: list[GeoFrame], every_m: float) -> list[GeoFrame]:
+    """Thin a dense list down to frames no more than `every_m` apart.
+
+    Keeping every frame that has advanced *at least* `every_m` is the obvious
+    rule and it is wrong: the candidates land on the video's frame grid, so the
+    one that first clears the threshold has usually overshot it, and each
+    overshoot is a sliver of road nobody measured. Yangizamon lost 70 m that
+    way, in 130 slivers too small to notice one at a time.
+
+    So the frame kept is the last one *before* the overshoot, which bounds the
+    spacing at `every_m` rather than starting from it. Where even the next
+    candidate is already further than that -- a vehicle covering more than a
+    band's depth between frames -- it is kept anyway and the gap is real, not
+    an artefact of the sampling.
+
+    A stationary vehicle advances no chainage and contributes no frames: there
+    is no new road in front of it to measure.
+    """
+    if not frames:
+        return []
+    kept = [frames[0]]
+    anchor = 0
+    j = 1
+    while j < len(frames):
+        if frames[j].chainage_m - frames[anchor].chainage_m <= every_m:
+            j += 1
+            continue
+        anchor = j - 1 if j - 1 > anchor else j
+        kept.append(frames[anchor])
+        j = anchor + 1
+    return kept
 
 
 def frame_spacing_m(frames: list[GeoFrame]) -> list[float]:

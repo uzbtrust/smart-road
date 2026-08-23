@@ -35,7 +35,7 @@ HAND_PCI_A = {1: 52.3, 2: 64.6, 3: 61.1, 4: 33.1, 5: 64.8, 6: 62.7}
 
 
 def measure(video: Path, gpx: Path, *, every_s: float, section_m: float,
-            severity: str, sky: float) -> dict:
+            severity: str, sky: float, every_m: float | None = None) -> dict:
     from ultralytics import YOLO
     from huggingface_hub import hf_hub_download
     from smartroad.detect.tiled import detect_tiled, road_roi
@@ -49,11 +49,28 @@ def measure(video: Path, gpx: Path, *, every_s: float, section_m: float,
     model = YOLO(hf_hub_download("uzbtrust/smart-road-pci-yolo11",
                                  "yolo11l_640_best.pt"))
     names = dict(model.names)
-    geo = locate_frames(video, gpx, every_s=every_s)
+
+    if every_m == 0:
+        # Ask the geometry what spacing tiles the road instead of guessing an
+        # interval. Needs a camera, and the camera needs a frame, so one is
+        # probed before the survey proper begins.
+        from smartroad.survey.video import probe_video
+        from smartroad.survey.sections import spacing_for_coverage
+        info = probe_video(video)
+        w, h = 1280, round(1280 * info.height / info.width)
+        probe_cam = Camera.create(width=w, height=h, height_m=1.70,
+                                  focal_35mm=25.0, horizon_row=0.139 * h)
+        every_m = spacing_for_coverage(probe_cam, road_roi(w, h, top_fraction=sky),
+                                       3.0, 15.0)
+        print(f"  spacing for full coverage: {every_m:.2f} m")
+
+    geo = locate_frames(video, gpx, every_s=every_s, every_m=every_m)
+    at_times = [f.t_s for f in geo] if every_m else None
 
     started = time.time()
     by_frame, camera, roi = {}, None, None
-    for t_s, pil in iter_frames(video, every_s=every_s, long_side=1280):
+    for t_s, pil in iter_frames(video, every_s=every_s, long_side=1280,
+                                at_times=at_times):
         frame = np.asarray(pil.convert("RGB"))
         h, w = frame.shape[:2]
         if camera is None:
@@ -80,7 +97,9 @@ def measure(video: Path, gpx: Path, *, every_s: float, section_m: float,
     return {
         "video": video.name,
         "measured_at": time.strftime("%Y-%m-%d %H:%M"),
-        "settings": {"every_s": every_s, "section_m": section_m,
+        "settings": {"every_s": every_s,
+                     "every_m": round(every_m, 2) if every_m else None,
+                     "section_m": section_m,
                      "severity": severity, "sky_cut_off": sky,
                      "effective_band_m": [round(near, 2), round(far, 2)]},
         "frames": len(geo),
@@ -112,7 +131,8 @@ def report(run: dict, previous: dict | None = None) -> None:
     s = run["settings"]
     band = s["effective_band_m"]
     print(f"{run['video']}  ·  {run['measured_at']}")
-    print(f"  {run['frames']} frames every {s['every_s']} s, "
+    step = f"{s['every_m']} m" if s.get("every_m") else f"{s['every_s']} s"
+    print(f"  {run['frames']} frames every {step}, "
           f"{run['detections']} detections in {run['seconds']} s")
     print(f"  sky cut-off {s['sky_cut_off']} gives a real band of "
           f"{band[0]}-{band[1]} m, covering "
@@ -162,6 +182,10 @@ def main() -> int:
     ap.add_argument("--video", type=Path, default=DEFAULT_VIDEO)
     ap.add_argument("--gpx", type=Path, default=DEFAULT_GPX)
     ap.add_argument("--every-s", type=float, default=1.0)
+    ap.add_argument("--every-m", type=float, nargs="?", const=0.0, default=None,
+                    metavar="M",
+                    help="sample by distance instead of time; bare --every-m "
+                         "asks the geometry for the spacing that tiles the road")
     ap.add_argument("--section-m", type=float, default=300.0,
                     help="300 m matches the professor's sections")
     ap.add_argument("--severity", default="medium",
@@ -179,7 +203,8 @@ def main() -> int:
             sys.exit(f"missing: {path}")
 
     run = measure(args.video, args.gpx, every_s=args.every_s,
-                  section_m=args.section_m, severity=args.severity, sky=args.sky)
+                  every_m=args.every_m, section_m=args.section_m,
+                  severity=args.severity, sky=args.sky)
     previous = json.loads(args.against.read_text()) if args.against else None
     report(run, previous)
 
