@@ -173,8 +173,23 @@ runs_archive/
 
 Ko'chirishdan keyin lokal va masofaviy md5 **bittama-bitta solishtirilgan**,
 hammasi mos keldi. Instansdan olinmagan yagona narsa — `/workspace/data`
-(4.7 GB dataset), u `DATA/manifests/` dan `build_yolo.py` bilan qayta quriladi,
-va yuklab olingan bazaviy vaznlar (`yolo11{n,m,l}.pt`, ochiq).
+(4.7 GB dataset) va yuklab olingan bazaviy vaznlar (`yolo11{n,m,l}.pt`, ochiq).
+
+⚠️ **Datasetni qayta qurish hozircha to'liq emas** (2026-08-24 da tekshirildi).
+`build_yolo.py` to'rtta manifestni o'qiydi, ulardan **ikkitasi bor**:
+
+| Manba | Manifest | Reader |
+|---|---|---|
+| `rdd2022` | ✅ bor | `DATA/build_manifests.py` — mapping tekshirilgan, walk ishga tushirilmagan |
+| `qoplama_tashkent` | ✅ bor (2026-08-24) | ishga tushirilgan va tekshirilgan |
+| `rdd2018_japan` | ❌ yo'q | reader bor, ishga tushirilmagan |
+| `attain_tehran` | ❌ yo'q | **reader yo'q** — formati hujjatlashtirilmagan |
+| `svrdd_streetview` | ❌ yo'q | **reader yo'q** — formati hujjatlashtirilmagan |
+
+Ya'ni `build_yolo.py` hozir ishga tushirilsa 113 648 emas, faqat rdd2022 ning
+65 712 boxi bilan dataset quradi. To'liq takrorlanuvchanlik uchun qolgan
+uchta manba xom ma'lumoti bo'lgan mashinada `build_manifests.py` ga reader
+qo'shilishi kerak.
 
 ---
 

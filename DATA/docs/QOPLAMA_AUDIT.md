@@ -136,3 +136,34 @@ Detektsiya va segmentatsiya signali **RDD2022** va **Attain** dan keladi.
 Bu **poydevor emas, yo'naltiruvchi**. Poydevor — RDD2022 + Attain.
 
 **Keyingi qadam:** Toshkentda ko'proq rasm yig'ish kerak. 278 emas, 2000+. Iloji bo'lsa mashina oynasiga o'rnatilgan telefon bilan, video rejimida — shunda RDD/Attain bilan bir xil rakurs bo'ladi va GPS trek ham chiqadi.
+
+
+---
+
+## 8. ⚠️ 2026-08-24: diskdagi nusxa to'liq emas
+
+`DATA/build_manifests.py` birinchi marta ishga tushirilganda yuqoridagi
+raqamlarning **hech biri chiqmadi**. Diskdagi haqiqiy holat:
+
+| Ko'rsatkich | Ushbu hujjat (2026-08-04) | Diskda (2026-08-24) | Nisbat |
+|---|---|---|---|
+| Jami rasm | 1 141 | **577** | 0.506 |
+| Toshkent `IMG_*` | 278 | **141** | 0.507 |
+| Yapon rasmlari | 863 | **436** | 0.505 |
+| Block cracking | 100 (60 tasi Toshkent) | **46** (27 tasi Toshkent) | ~0.46 |
+
+Uchta mustaqil son ham deyarli aynan **yarmiga** teng. Bu tasodif emas —
+`DATA/raw/` gitignore da, shuning uchun git buni ayta olmaydi, lekin
+papka nomlaridagi buzilishlar (`+ Block Cracking(bloksimon yoriqlar` —
+qavs yopilmagan, ba'zilarida `+` prefiksi) **nusxa ko'chirish yoki arxivdan
+chiqarish yarim yo'lda uzilganini** ko'rsatadi.
+
+**Nima qilish kerak:** datasetni professor / NBA jamoasidan qayta olish va
+`python DATA/build_manifests.py --check` bilan solishtirish. Manifest endi
+diskda nima borligining yozma qaydi — keyingi safar bu farq tasodifan emas,
+bitta buyruq bilan ko'rinadi.
+
+**Nega bu 10-sentabr ishiga taalluqli:** `BLOCK_CRACK_GAP.md` rejasi 100 ta
+bloksimon yoriq rasmiga asoslangan. Hozir 46 tasi bor, ulardan 27 tasi
+Toshkentniki. Yorliqlash ishini rejalashtirishdan oldin to'liq nusxani
+tiklash kerak.
