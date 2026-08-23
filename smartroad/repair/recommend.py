@@ -201,6 +201,23 @@ TREATMENT_FOR: dict[str, dict[str, str]] = {
 BEYOND_THE_LADDER = frozenset({"subgrade"})
 
 
+class Caveat(str):
+    """A limitation of the recommendation, carrying why it was raised.
+
+    A plain `str` so every existing reader keeps working, with a `key` on the
+    side so a report in Uzbek can look up the Uzbek wording instead of shipping
+    the English one. The key is the stable thing; the English text is one
+    rendering of it and not the canonical form.
+    """
+
+    __slots__ = ("key",)
+
+    def __new__(cls, key: str, text: str) -> "Caveat":
+        self = super().__new__(cls, text)
+        self.key = key
+        return self
+
+
 @dataclass(frozen=True)
 class Action:
     """What one distress, on its own, calls for."""
@@ -231,7 +248,7 @@ class Recommendation:
     pci_after: float
     rating_after: str
     actions: list[Action] = field(default_factory=list)
-    caveats: list[str] = field(default_factory=list)
+    caveats: list[Caveat] = field(default_factory=list)
 
     @property
     def cost_units(self) -> tuple[float, float] | None:
@@ -346,44 +363,47 @@ def _deduct_of(q: Any) -> float:
 
 def _caveats(assessment: Any, actions: Sequence[Action], rung: Rung) -> list[str]:
     """Everything about this recommendation the reader should not have to find out."""
-    out: list[str] = []
+    out: list[Caveat] = []
     severities = {a.severity for a in actions}
     if len(severities) == 1 and actions:
         sev = next(iter(severities))
-        out.append(
+        out.append(Caveat("assumed_severity",
             f"every distress was graded {sev} severity because the detector does "
             f"not predict it; the recommendation moves with that choice, so run "
-            f"it at low and at high to see the range")
+            f"it at low and at high to see the range"))
 
     found = {a.distress for a in actions}
     if "block_cracking" not in found:
-        out.append(
+        out.append(Caveat("no_block_cracking",
             "no block cracking was found; the detector has not been trained to "
             "the point of finding it, and on Yangizamon the hand survey put it "
             "at 46 % of the deduct total, so a climate-driven road can read as "
-            "though it only needs sealing")
+            "though it only needs sealing"))
 
     if any(a.mechanism in BEYOND_THE_LADDER for a in actions):
         named = sorted({a.distress for a in actions if a.mechanism in BEYOND_THE_LADDER})
-        out.append(
+        out.append(Caveat("below_the_surface",
             f"{', '.join(named)} originates below the surface layers; a new "
             f"wearing course over it will move again, so this needs a structural "
-            f"investigation rather than a treatment off this ladder")
+            f"investigation rather than a treatment off this ladder"))
 
     excluded = getattr(assessment, "excluded", None) or {}
     dropped = sum(n for k, n in excluded.items() if k != "marking_manhole")
     if dropped:
-        out.append(f"{dropped} detections were outside the measurable band and "
-                   f"did not reach the recommendation")
+        out.append(Caveat("detections_excluded",
+            f"{dropped} detections were outside the measurable band and "
+            f"did not reach the recommendation"))
 
     section = getattr(assessment, "section", None)
     if section is not None and getattr(section, "coverage_fraction", 1.0) < 0.95:
-        out.append(f"only {section.coverage_fraction * 100:.0f} % of this section "
-                   f"was actually measured; the rest is unsurveyed road, not "
-                   f"road known to be sound")
+        out.append(Caveat("partial_coverage",
+            f"only {section.coverage_fraction * 100:.0f} % of this section "
+            f"was actually measured; the rest is unsurveyed road, not "
+            f"road known to be sound"))
 
     if rung is not NONE and rung.key not in TREATMENT_GAIN:
-        out.append(f"no published gain exists for {rung.key}")
+        out.append(Caveat("no_published_gain",
+                          f"no published gain exists for {rung.key}"))
     return out
 
 
@@ -435,7 +455,9 @@ def recommend(assessment: Any, *, pci: float | None = None,
         rung=rung, driver=driver, pci_now=pci_now, rating_now=rate(pci_now)[0],
         gain=gain, pci_after=after, rating_after=rate(after)[0],
         actions=actions,
-        caveats=_caveats(assessment, actions, rung) + list(extra_caveats))
+        caveats=_caveats(assessment, actions, rung)
+                + [c if isinstance(c, Caveat) else Caveat("caller", c)
+                   for c in extra_caveats])
 
 
 def severity_sensitivity(by_severity: Mapping[str, Any]) -> dict:
