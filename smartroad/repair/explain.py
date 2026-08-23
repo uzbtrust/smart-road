@@ -141,6 +141,18 @@ CAVEAT_TEXT: dict[str, dict[str, str]] = {
               "дорога, а не дорога, о которой известно, что она цела"},
 }
 
+#: The three strategies `plan.compare` returns, keyed by the name it returns
+#: them under. Their English lives on the Strategy; these are the rest.
+STRATEGY_LABEL: dict[str, dict[str, str]] = {
+    "do_nothing": {"uz": "hech narsa qilmaslik", "ru": "ничего не делать",
+                   "en": "do nothing"},
+    "treat_now": {"uz": "hozir ta'mirlash", "ru": "ремонтировать сейчас",
+                  "en": "treat now"},
+    "treat_when_required": {"uz": "talab qilinganda ta'mirlash",
+                            "ru": "ремонтировать по необходимости",
+                            "en": "treat when required"},
+}
+
 HEADINGS: dict[str, dict[str, str]] = {
     "uz": {"state": "Holat", "found": "Nima topildi", "do": "Nima qilish kerak",
            "plan": "Yillar bo'yicha", "caveats": "Diqqat", "cost": "Xarajat",
@@ -249,7 +261,7 @@ def brief(recommendation: Recommendation, *, lang: str = "uz",
             "threshold_basis": "Soataliyev 2024, constraint (3.3): IRI <= 4.5",
             "strategies": [
                 {
-                    "name": s.name,
+                    "name": STRATEGY_LABEL.get(key, {}).get(lang, s.name),
                     "mean_pci": round(s.mean_pci, 1),
                     "final_pci": round(s.final_pci, 1),
                     "worst_pci": round(s.worst_pci, 1),
@@ -258,7 +270,7 @@ def brief(recommendation: Recommendation, *, lang: str = "uz",
                     "value": (None if base is None or value_of(s, base) is None
                               else round(value_of(s, base), 3)),
                 }
-                for s in strategies.values()
+                for key, s in strategies.items()
             ],
         }
     return out

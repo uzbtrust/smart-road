@@ -245,3 +245,20 @@ def test_a_reply_that_passes_the_check_is_what_the_reader_gets(provider, monkeyp
 def test_the_provenance_always_carries_the_brief_it_was_written_from():
     _, note = explain(recommend(cracked()), lang="en")
     assert note["brief"]["treatment"]["key"] in BY_KEY
+
+
+@pytest.mark.parametrize("lang", ("uz", "ru"))
+def test_strategy_names_are_not_left_in_english(lang):
+    r = recommend(graded(45.0))
+    b = brief(r, lang=lang, strategies=compare(45.0, recommended=r.rung, years=10))
+    for s in b["plan"]["strategies"]:
+        assert s["name"] not in ("do nothing", "treat now", "treat when required")
+
+
+def test_every_strategy_compare_returns_has_a_translation():
+    """A strategy added to `compare` without one would reach an Uzbek report in
+    English, the same defect the caveats had."""
+    from smartroad.repair.explain import STRATEGY_LABEL
+    assert set(compare(50.0, years=5)) <= set(STRATEGY_LABEL)
+    for labels in STRATEGY_LABEL.values():
+        assert set(labels) >= set(LANGUAGES)

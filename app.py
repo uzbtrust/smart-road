@@ -24,6 +24,9 @@ from smartroad.detect.tiled import Detection, detect_tiled, road_roi
 from smartroad.geometry.ipm import Camera
 from smartroad.pci.engine import RATING_SCALE
 from smartroad.pci.from_detections import pci_from_detections
+from smartroad.repair.explain import brief, render
+from smartroad.repair.plan import compare
+from smartroad.repair.recommend import NONE, recommend
 from smartroad.survey.video import extract_frames, probe_video
 
 ROOT = Path(__file__).resolve().parent
@@ -320,6 +323,91 @@ def breakdown(result, dets) -> None:
                 unsafe_allow_html=True)
 
 
+PLAN_YEARS = 10
+
+
+def forecast_row(strategy, worst: float, best: float) -> str:
+    """One strategy as a row of year cells coloured by condition.
+
+    A line chart would be more precise and less useful here. What a reader
+    needs from this is the shape -- whether the road spends years in the red --
+    and eleven coloured cells say that at a glance, on the same ASTM palette
+    the score card uses, so the colours already mean something to them.
+    """
+    span = max(best - worst, 1e-6)
+    # The ASTM colour already says how bad the year was, so the ramp only
+    # separates two years inside one band. It stays shallow: a faded cell reads
+    # as missing data, and "Failed" is grey on this palette, so a steep ramp
+    # turns the worst years into the ones that look like nothing happened.
+    cells = "".join(
+        f'<div style="flex:1;height:26px;background:{band(p.pci)[1]};'
+        f'opacity:{0.78 + 0.22 * (p.pci - worst) / span:.2f};'
+        f'border-radius:3px" title="{p.year} — PCI {p.pci:.0f}'
+        f'{chr(10) + (p.treatment or "") if p.treatment else ""}"></div>'
+        for p in strategy.points)
+    cost = (f"{strategy.cost_units:.0f} units" if strategy.cost_units
+            else "no spend")
+    return (f'<div style="margin:.5rem 0 .1rem">'
+            f'<div style="display:flex;justify-content:space-between;'
+            f'font-size:.72rem;opacity:.75;margin-bottom:.18rem">'
+            f'<span><b>{strategy.name}</b></span>'
+            f'<span>mean {strategy.mean_pci:.0f} · ends {strategy.final_pci:.0f}'
+            f' · {cost}</span></div>'
+            f'<div style="display:flex;gap:2px">{cells}</div></div>')
+
+
+def repair_card(result) -> None:
+    """What to do about it, what it buys, and what it would cost.
+
+    The PCI is the measurement; this is the decision, and it is the half a road
+    authority actually buys. Everything shown here is decided by the tables in
+    `smartroad.repair`, from ASTM D6433 Appendix X1 for the mechanism, Mathew &
+    Isaac Table 1 for the gain and Soataliyev Table 3.1 for the cost. Nothing
+    on this screen is inferred by a model.
+    """
+    rec = recommend(result)
+    st.markdown("##### What to do about it")
+
+    if rec.rung is NONE:
+        st.markdown(
+            f'<div class="sr-chain">No work is worth doing at PCI '
+            f'{rec.pci_now:.1f}. Both sources agree there: Mathew &amp; Isaac '
+            f'record no treatment above PCI 80, and Soataliyev\'s own '
+            f'constraint stops at the equivalent roughness.</div>',
+            unsafe_allow_html=True)
+        return
+
+    after = band(rec.pci_after)[1]
+    lo, hi = rec.cost_units or (0, 0)
+    st.markdown(
+        f'<div class="sr-chain">'
+        f'<b style="font-size:1.05rem">{rec.rung.uz_name}</b> — {rec.rung.work}<br>'
+        f'chosen because of <b>{rec.driver.replace("_", " ")}</b><br><br>'
+        f'PCI {rec.pci_now:.1f} → <b style="color:{after}">{rec.pci_after:.1f}</b> '
+        f'({rec.rating_after}), <b>+{rec.gain:.0f}</b> points<br>'
+        f'cost <b>{lo:.0f}–{hi:.0f}</b> units '
+        f'<span style="opacity:.6">(Soataliyev 2024, Table 3.1)</span>'
+        f'</div>', unsafe_allow_html=True)
+
+    plans = compare(rec.pci_now, recommended=rec.rung, years=PLAN_YEARS)
+    every = [p.pci for s in plans.values() for p in s.points]
+    st.markdown(f"##### Next {PLAN_YEARS} years")
+    st.markdown("".join(forecast_row(s, min(every), max(every))
+                        for s in plans.values()), unsafe_allow_html=True)
+    st.markdown('<div class="sr-note">Decline at the rate Soataliyev measured '
+                'on four Tashkent-region roads, −2.05 PCI a year. Gains are '
+                'Mathew &amp; Isaac Table 1. Neither knows this street\'s age, '
+                'so this is the shape of the choice, not a dated forecast.</div>',
+                unsafe_allow_html=True)
+
+    with st.expander("The report in words, and what limits it"):
+        lang = st.radio("Language", ("uz", "ru", "en"), horizontal=True,
+                        format_func={"uz": "O'zbekcha", "ru": "Русский",
+                                     "en": "English"}.get,
+                        key="explain_lang", label_visibility="collapsed")
+        st.markdown(render(brief(rec, lang=lang, strategies=plans)))
+
+
 def severity_row(scores: dict[str, float], chosen: str) -> None:
     """PCI at all three ASTM severities, with the selected one marked.
 
@@ -492,6 +580,7 @@ if mode == "Photograph":
         severity_row({s: grade((h, w), dets, sev=s).pci
                       for s in ("low", "medium", "high")}, severity)
         breakdown(result, dets)
+        repair_card(result)
         if result.excluded:
             st.markdown('<div class="sr-note">Excluded: '
                         + ", ".join(f"{k} ×{v}" for k, v in result.excluded.items())
@@ -588,6 +677,7 @@ else:
     with right:
         score_card(result)
         breakdown(result, dets)
+        repair_card(result)
 
     with st.expander(f"All {len(graded)} frames"):
         st.dataframe(
@@ -595,11 +685,15 @@ else:
               "Boxes": len(d), "Surface": f"{r.inspected_area_m2:.0f} m²"}
              for t, _, d, r in graded], hide_index=True, use_container_width=True)
         st.caption(
-            "Densities are per frame and never summed. At one sample per second "
-            "and 35 km/h the frames are about 10 m apart while the measured band "
-            "is 3–12 m deep, so they overlap — adding them would count the same "
-            "crack twice. Turning this into a per-section PCI needs frame-to-frame "
-            "deduplication against a georeferenced chainage.")
+            "Densities are per frame and never summed. The measured band is "
+            "shallower than it looks — the sky cut-off stops the search at "
+            "about 6.8 m on 16:9 footage, not at the 15 m the slider asks for "
+            "— so at one sample a second the frames do not overlap, they leave "
+            "gaps: 44.8 % of Yangizamon street fell inside a searched band on "
+            "the first pass. Per-section grading needs a georeferenced "
+            "chainage, which `smartroad.survey` now supplies; sampling every "
+            "3.83 m instead of every second measures the whole street with "
+            "fewer frames than sampling every 0.35 s would need.")
 
 # ───────────────────────────────────────────────────────────────── footer
 st.divider()
