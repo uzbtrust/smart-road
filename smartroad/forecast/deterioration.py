@@ -56,6 +56,25 @@ KERALA_VALID_AGE = (4.9, 6.2)
 UZBEK_PCI_PER_YEAR = -2.05
 UZBEK_PCI_PER_YEAR_RANGE = (-2.49, -1.52)
 
+#: Soataliyev, the first of the two tables he numbers 3.3: how fast the index
+#: falls, by the age of the pavement. This is the schedule his own model runs
+#: on, as against UZBEK_PCI_PER_YEAR above, which is what his measurements
+#: actually did between 2016 and 2022. They do not agree -- averaged over
+#: fifteen years the schedule loses 4.7 points a year against the measured
+#: 2.05 -- and the disagreement is left standing rather than averaged away.
+#: The schedule is a planning assumption; the rate is an observation.
+#:
+#: The shape is worth reading. Year one loses 5 points as the new surface beds
+#: in, years two to seven only 3, and then years eight to fifteen lose 6 a year
+#: as the binder hardens. The drop back to 3 after year sixteen is not a road
+#: improving; it is a road with little left to lose.
+UZBEK_AGE_DECLINE: tuple[tuple[int, int, float], ...] = (
+    (1, 1, 5.0),
+    (2, 7, 3.0),
+    (8, 15, 6.0),
+    (16, 10 ** 6, 3.0),
+)
+
 #: Figure 2.9: PCI against roughness, five roads, slopes -9.4 to -10.6 and
 #: intercepts 93.2 to 97.8. These are the means. Their PCI is ASTM D6433-07
 #: over the same nineteen distresses this project grades, so the two are
@@ -225,6 +244,41 @@ def forecast_aged(age_now: float, construction_quality: float, years: int, *,
                 applied = treatment
         out.append(Point(start_year + i, round(age, 2), pci, rate(pci)[0],
                          applied, gain))
+        age += 1.0
+    return out
+
+
+def decline_at_age(age_years: float) -> float:
+    """PCI points lost in the year that starts at this age, Uzbek schedule.
+
+    Returned positive: it is a loss, and callers subtract it.
+    """
+    if age_years < 0:
+        raise ValueError(f"age cannot be negative, got {age_years}")
+    year = max(1, int(age_years) + 1)
+    for lo, hi, rate_ in UZBEK_AGE_DECLINE:
+        if lo <= year <= hi:
+            return rate_
+    raise AssertionError("UZBEK_AGE_DECLINE must cover every year")
+
+
+def forecast_uzbek_aged(pci_now: float, age_now: float, years: int, *,
+                        start_year: int = 2026) -> list[Point]:
+    """Decline by the dissertation's age schedule rather than a flat rate.
+
+    Useful only where the pavement's age is actually known. Soataliyev reports
+    that for the Uzbek network at large it is not: the technical passports read
+    "no data" where the repair history should be. `forecast_linear` is the
+    model for that case, and this one is for a road whose last resurfacing
+    someone can name.
+    """
+    from smartroad.pci.engine import rate
+
+    out, pci, age = [], float(pci_now), float(age_now)
+    for i in range(years + 1):
+        pci = max(0.0, min(100.0, pci))
+        out.append(Point(start_year + i, round(age, 2), pci, rate(pci)[0]))
+        pci -= decline_at_age(age)
         age += 1.0
     return out
 

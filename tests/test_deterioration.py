@@ -10,8 +10,11 @@ import pytest
 from smartroad.forecast.deterioration import (IRI_TO_PCI_INTERCEPT,
                                               KERALA_VALID_AGE,
                                               NO_TREATMENT_ABOVE,
+                                              UZBEK_AGE_DECLINE,
                                               UZBEK_PCI_PER_YEAR,
-                                              forecast_aged, forecast_linear,
+                                              decline_at_age, forecast_aged,
+                                              forecast_linear,
+                                              forecast_uzbek_aged,
                                               iri_from_pci, kerala_age_for_pci,
                                               kerala_pci, kerala_turning_age,
                                               pci_from_iri, treatment_gain,
@@ -154,3 +157,56 @@ def test_treating_resets_the_age_and_the_road_climbs():
     # The reset age is younger than the year before it.
     i = treated.index(fired[0])
     assert treated[i].age_years < treated[i - 1].age_years
+
+
+# --------------------------------------- the Uzbek age schedule (Table 3.3)
+
+def test_the_age_schedule_covers_every_year_with_no_gap_or_overlap():
+    """A year the table does not answer for is a KeyError on a real road."""
+    bands = sorted(UZBEK_AGE_DECLINE, key=lambda b: b[0])
+    assert bands[0][0] == 1, "the schedule must start at year one"
+    for (_, hi, _), (lo, _, _) in zip(bands, bands[1:]):
+        assert lo == hi + 1, f"gap or overlap between year {hi} and {lo}"
+
+
+def test_decline_reads_the_band_the_year_falls_in():
+    assert decline_at_age(0.0) == 5.0        # the first year
+    assert decline_at_age(0.9) == 5.0
+    assert decline_at_age(1.0) == 3.0        # the second
+    assert decline_at_age(6.0) == 3.0
+    assert decline_at_age(7.0) == 6.0        # the eighth
+    assert decline_at_age(14.0) == 6.0
+    assert decline_at_age(15.0) == 3.0       # the sixteenth
+    assert decline_at_age(80.0) == 3.0
+
+
+def test_decline_rejects_a_negative_age():
+    with pytest.raises(ValueError, match="age cannot be negative"):
+        decline_at_age(-1.0)
+
+
+def test_the_schedule_and_the_measurements_disagree_and_are_both_kept():
+    """Soataliyev's planning schedule loses 4.7 points a year averaged over
+    fifteen; his own 2016-2022 roughness series loses 2.05. Pinning the gap so
+    that nobody later reconciles them by picking one and calling it the model."""
+    schedule = sum(decline_at_age(a) for a in range(15)) / 15
+    assert schedule == pytest.approx(4.73, abs=0.01)
+    assert schedule > -UZBEK_PCI_PER_YEAR * 2
+
+
+def test_the_aged_forecast_falls_faster_through_the_hardening_years():
+    """Years eight to fifteen lose six points a year against three before."""
+    early = forecast_uzbek_aged(100.0, 2.0, 4)
+    late = forecast_uzbek_aged(100.0, 8.0, 4)
+    assert (early[0].pci - early[-1].pci) < (late[0].pci - late[-1].pci)
+
+
+def test_the_aged_forecast_spans_the_years_asked_for():
+    out = forecast_uzbek_aged(51.4, 6.0, 10, start_year=2026)
+    assert len(out) == 11
+    assert out[0].year == 2026 and out[-1].year == 2036
+    assert [p.pci for p in out] == sorted((p.pci for p in out), reverse=True)
+
+
+def test_the_aged_forecast_stops_at_zero():
+    assert forecast_uzbek_aged(20.0, 10.0, 20)[-1].pci == 0.0
