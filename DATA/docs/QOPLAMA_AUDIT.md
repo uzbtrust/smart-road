@@ -140,30 +140,33 @@ Bu **poydevor emas, yo'naltiruvchi**. Poydevor — RDD2022 + Attain.
 
 ---
 
-## 8. ⚠️ 2026-08-24: diskdagi nusxa to'liq emas
+## 8. 2026-08-24: diskdagi nusxa yarim edi — tiklandi
 
 `DATA/build_manifests.py` birinchi marta ishga tushirilganda yuqoridagi
-raqamlarning **hech biri chiqmadi**. Diskdagi haqiqiy holat:
+raqamlarning hech biri chiqmadi. Diskda 1 141 emas, **577** rasm bor edi —
+uchta mustaqil son ham deyarli aynan yarmi. Papka nomlaridagi buzilishlar
+(`+ Block Cracking(bloksimon yoriqlar` — qavs yopilmagan) nusxa ko'chirish
+yarim yo'lda uzilganini ko'rsatardi.
 
-| Ko'rsatkich | Ushbu hujjat (2026-08-04) | Diskda (2026-08-24) | Nisbat |
+**Hal qilindi o'sha kuni.** `QOPLAMA.zip` to'liq qayta olindi va tekshirildi:
+
+| Ko'rsatkich | Audit (4-avgust) | Tiklangandan keyin | |
 |---|---|---|---|
-| Jami rasm | 1 141 | **577** | 0.506 |
-| Toshkent `IMG_*` | 278 | **141** | 0.507 |
-| Yapon rasmlari | 863 | **436** | 0.505 |
-| Block cracking | 100 (60 tasi Toshkent) | **46** (27 tasi Toshkent) | ~0.46 |
+| Jami rasm | 1 141 | **1 141** | ✅ |
+| Toshkent `IMG_*` | 278 | **278** | ✅ |
+| Yapon rasmlari | 863 | **863** | ✅ |
+| Bloksimon yoriq | 100 (60 Toshkent) | **100 (60 Toshkent)** | ✅ |
 
-Uchta mustaqil son ham deyarli aynan **yarmiga** teng. Bu tasodif emas —
-`DATA/raw/` gitignore da, shuning uchun git buni ayta olmaydi, lekin
-papka nomlaridagi buzilishlar (`+ Block Cracking(bloksimon yoriqlar` —
-qavs yopilmagan, ba'zilarida `+` prefiksi) **nusxa ko'chirish yoki arxivdan
-chiqarish yarim yo'lda uzilganini** ko'rsatadi.
+Eski 577 rasm yangi 1 141 tasining **to'liq ichida** edi — hech narsa
+yo'qolmagan, 564 tasi shunchaki chiqarilmagan edi.
 
-**Nima qilish kerak:** datasetni professor / NBA jamoasidan qayta olish va
-`python DATA/build_manifests.py --check` bilan solishtirish. Manifest endi
-diskda nima borligining yozma qaydi — keyingi safar bu farq tasodifan emas,
-bitta buyruq bilan ko'rinadi.
+`DATA/manifests/qoplama_tashkent.csv` qayta qurildi. Keyingi safar farqni
+tasodifan emas, bitta buyruq bilan ko'rish mumkin:
 
-**Nega bu 10-sentabr ishiga taalluqli:** `BLOCK_CRACK_GAP.md` rejasi 100 ta
-bloksimon yoriq rasmiga asoslangan. Hozir 46 tasi bor, ulardan 27 tasi
-Toshkentniki. Yorliqlash ishini rejalashtirishdan oldin to'liq nusxani
-tiklash kerak.
+```bash
+python DATA/build_manifests.py --check
+```
+
+⚠️ Bu shuni ham anglatadiki: `DATA/raw/` gitignore da, shuning uchun uning
+to'liqligini **faqat manifest tekshira oladi**. Har xom ma'lumot o'zgarganda
+manifestni qayta qurish kerak.
