@@ -26,7 +26,7 @@ from smartroad.pci.engine import RATING_SCALE
 from smartroad.pci.from_detections import pci_from_detections
 from smartroad.repair.explain import brief, render
 from smartroad.repair.plan import PLAN_DEFAULT_YEARS, compare
-from smartroad.repair.recommend import NONE, recommend
+from smartroad.repair.recommend import NONE, PCI_REQUIRES_WORK, recommend
 from smartroad.survey.video import extract_frames, probe_video
 
 ROOT = Path(__file__).resolve().parent
@@ -323,37 +323,150 @@ def breakdown(result, dets) -> None:
                 unsafe_allow_html=True)
 
 
-def forecast_row(strategy, worst: float, best: float) -> str:
-    """One strategy as a row of year cells coloured by condition.
+#: One colour per strategy. Deliberately not the ASTM palette -- that palette
+#: is the chart's background, saying what condition each height means, and a
+#: line drawn in it would read as a band rather than as a plan.
+STRATEGY_INK = {
+    "do_nothing": "#e0555f",
+    "treat_now": "#f8a519",
+    "treat_when_required": "#54c7f0",
+}
 
-    A line chart would be more precise and less useful here. What a reader
-    needs from this is the shape -- whether the road spends years in the red --
-    and eleven coloured cells say that at a glance, on the same ASTM palette
-    the score card uses, so the colours already mean something to them.
+#: SVG user units. The chart is scaled by the viewBox, so these set proportion
+#: rather than size, and the margins are what the axis labels need at the font
+#: size the page renders them in.
+CHART_W, CHART_H = 640.0, 250.0
+CHART_L, CHART_R, CHART_T, CHART_B = 32.0, 634.0, 10.0, 218.0
+
+
+def _x(i: int, n: int) -> float:
+    return CHART_L if n < 2 else CHART_L + i * (CHART_R - CHART_L) / (n - 1)
+
+
+def _y(pci: float) -> float:
+    return CHART_T + (1.0 - max(0.0, min(100.0, pci)) / 100.0) * (CHART_B - CHART_T)
+
+
+def _bands_svg() -> str:
+    """ASTM's rating scale as the chart's background.
+
+    The reader already learned this palette from the score card, so putting it
+    behind the lines means a height on this chart carries a meaning without a
+    second legend. Kept faint: it is the ground the lines stand on, not a
+    series competing with them.
     """
-    span = max(best - worst, 1e-6)
-    # The ASTM colour already says how bad the year was, so the ramp only
-    # separates two years inside one band. It stays shallow: a faded cell reads
-    # as missing data, and "Failed" is grey on this palette, so a steep ramp
-    # turns the worst years into the ones that look like nothing happened.
-    cells = "".join(
-        f'<div style="flex:1;height:26px;background:{band(p.pci)[1]};'
-        f'opacity:{0.78 + 0.22 * (p.pci - worst) / span:.2f};'
-        f'border-radius:3px" title="{p.year} — PCI {p.pci:.0f}'
-        f'{chr(10) + (p.treatment or "") if p.treatment else ""}"></div>'
-        for p in strategy.points)
-    cost = (f"{strategy.cost_units:.0f} units" if strategy.cost_units
-            else "no spend")
-    return (f'<div style="margin:.5rem 0 .1rem">'
-            f'<div style="display:flex;justify-content:space-between;'
-            f'font-size:.72rem;opacity:.75;margin-bottom:.18rem">'
-            f'<span><b>{strategy.name}</b></span>'
-            f'<span>mean {strategy.mean_pci:.0f} · ends {strategy.final_pci:.0f}'
-            f' · {cost}</span></div>'
-            f'<div style="display:flex;gap:2px">{cells}</div></div>')
+    out, top = [], 100.0
+    for threshold, label, colour in RATING_SCALE:
+        y0, y1 = _y(top), _y(threshold)
+        out.append(
+            f'<rect x="{CHART_L:.1f}" y="{y0:.1f}" width="{CHART_R - CHART_L:.1f}" '
+            f'height="{max(0.0, y1 - y0):.1f}" fill="{colour}" opacity="0.13"/>')
+        if y1 - y0 > 15:
+            out.append(
+                f'<text x="{CHART_R - 4:.1f}" y="{(y0 + y1) / 2 + 3:.1f}" '
+                f'text-anchor="end" font-size="8" fill="{colour}" opacity="0.85">'
+                f'{label}</text>')
+        top = threshold
+    return "".join(out)
 
 
-def repair_card(result) -> None:
+def _axes_svg(points) -> str:
+    out = []
+    for pci in (0, 25, 50, 75, 100):
+        y = _y(pci)
+        out.append(f'<line x1="{CHART_L:.1f}" y1="{y:.1f}" x2="{CHART_R:.1f}" '
+                   f'y2="{y:.1f}" stroke="#ffffff" stroke-opacity="0.07"/>')
+        out.append(f'<text x="{CHART_L - 5:.1f}" y="{y + 3:.1f}" text-anchor="end" '
+                   f'font-size="9" fill="#f7f7f4" opacity="0.5">{pci}</text>')
+
+    n = len(points)
+    step = max(1, (n - 1) // 6)
+    for i in range(0, n, step):
+        out.append(
+            f'<text x="{_x(i, n):.1f}" y="{CHART_B + 15:.1f}" text-anchor="middle" '
+            f'font-size="9" fill="#f7f7f4" opacity="0.5">{points[i].year}</text>')
+
+    # Soataliyev's own constraint, drawn because a plan that crosses it is in
+    # breach of the rule the plan was made under.
+    y = _y(PCI_REQUIRES_WORK)
+    out.append(f'<line x1="{CHART_L:.1f}" y1="{y:.1f}" x2="{CHART_R:.1f}" y2="{y:.1f}" '
+               f'stroke="#f7f7f4" stroke-opacity="0.45" stroke-width="1" '
+               f'stroke-dasharray="5 4"/>')
+    out.append(f'<text x="{CHART_L + 4:.1f}" y="{y - 4:.1f}" font-size="8.5" '
+               f'fill="#f7f7f4" opacity="0.62">'
+               f'PCI {PCI_REQUIRES_WORK:.0f} — work required below this</text>')
+    return "".join(out)
+
+
+def _series_svg(key: str, strategy) -> str:
+    ink = STRATEGY_INK.get(key, "#f7f7f4")
+    pts = strategy.points
+    n = len(pts)
+    path = " ".join(f"{_x(i, n):.1f},{_y(p.pci):.1f}" for i, p in enumerate(pts))
+    out = [f'<polyline points="{path}" fill="none" stroke="{ink}" '
+           f'stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>']
+
+    treated = {i.year: i for i in strategy.interventions}
+    for i, p in enumerate(pts):
+        x, y = _x(i, n), _y(p.pci)
+        fired = treated.get(p.year)
+        tip = f"{p.year} · PCI {p.pci:.0f} ({p.rating})"
+        if fired:
+            # The year a treatment fired. The tooltip carries the pre-treatment
+            # figure because the point itself plots the year's end state, and
+            # the dip is the reason the money was spent.
+            tip += (f" — {fired.rung.uz_name}, from {fired.pci_before:.0f}"
+                    f", +{fired.gain:.0f}")
+            out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="6" fill="none" '
+                       f'stroke="{ink}" stroke-width="1.6" opacity="0.75"/>')
+            out.append(f'<line x1="{x:.1f}" y1="{_y(fired.pci_before):.1f}" '
+                       f'x2="{x:.1f}" y2="{y:.1f}" stroke="{ink}" '
+                       f'stroke-width="1.4" stroke-dasharray="2 2" opacity="0.8"/>')
+        out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{3.4 if fired else 2.6}" '
+                   f'fill="{ink}"><title>{strategy.name} · {tip}</title></circle>')
+        # An invisible wide target, so the tooltip does not need a steady hand.
+        out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="11" fill="transparent">'
+                   f'<title>{strategy.name} · {tip}</title></circle>')
+    return "".join(out)
+
+
+def forecast_chart(plans: dict) -> str:
+    """The three strategies as lines over the ASTM bands.
+
+    The earlier version of this drew each strategy as a row of coloured cells,
+    on the argument that the shape was all a reader needed. It was not: cells
+    cannot show two strategies converging, cannot show how far a treatment
+    lifts the road in the year it happens, and cannot be read against a
+    threshold. All three are the substance of the decision, so this is a chart.
+    """
+    points = next(iter(plans.values())).points
+    body = (_bands_svg() + _axes_svg(points)
+            + "".join(_series_svg(k, s) for k, s in plans.items()))
+    svg = (f'<svg viewBox="0 0 {CHART_W:.0f} {CHART_H:.0f}" '
+           f'style="width:100%;height:auto;display:block;min-height:230px" '
+           f'role="img" '
+           f'aria-label="PCI forecast under three maintenance strategies">'
+           f'{body}</svg>')
+
+    legend = []
+    for key, s in plans.items():
+        ink = STRATEGY_INK.get(key, "#f7f7f4")
+        cost = f"{s.cost_units:.0f} units" if s.cost_units else "no spend"
+        below = (f'<span style="color:#e0555f">{s.years_below_threshold} yr below</span>'
+                 if s.years_below_threshold else
+                 '<span style="opacity:.55">never below</span>')
+        legend.append(
+            f'<div style="display:flex;align-items:baseline;gap:.45rem;'
+            f'font-size:.72rem;padding:.12rem 0">'
+            f'<span style="width:11px;height:3px;border-radius:2px;'
+            f'background:{ink};flex:none;transform:translateY(-3px)"></span>'
+            f'<b style="flex:1">{s.name}</b>'
+            f'<span style="opacity:.75">mean {s.mean_pci:.0f} · '
+            f'ends {s.final_pci:.0f} · {cost} · </span>{below}</div>')
+    return svg + "".join(legend)
+
+
+def repair_card(result):
     """What to do about it, what it buys, and what it would cost.
 
     The PCI is the measurement; this is the decision, and it is the half a road
@@ -372,7 +485,7 @@ def repair_card(result) -> None:
             f'record no treatment above PCI 80, and Soataliyev\'s own '
             f'constraint stops at the equivalent roughness.</div>',
             unsafe_allow_html=True)
-        return
+        return rec
 
     after = band(rec.pci_after)[1]
     lo, hi = rec.cost_units or (0, 0)
@@ -386,20 +499,42 @@ def repair_card(result) -> None:
         f'<span style="opacity:.6">(Soataliyev 2024, Table 3.1)</span>'
         f'</div>', unsafe_allow_html=True)
 
-    plans = compare(rec.pci_now, recommended=rec.rung, years=PLAN_DEFAULT_YEARS)
-    every = [p.pci for s in plans.values() for p in s.points]
-    st.markdown(f"##### Next {PLAN_DEFAULT_YEARS} years")
-    st.markdown("".join(forecast_row(s, min(every), max(every))
-                        for s in plans.values()), unsafe_allow_html=True)
-    st.markdown('<div class="sr-note">Decline at the rate Soataliyev measured '
-                'on four Tashkent-region roads, −2.05 PCI a year. Gains are '
-                'Mathew &amp; Isaac Table 1. Neither knows this street\'s age, '
-                'so this is the shape of the choice, not a dated forecast.</div>',
-                unsafe_allow_html=True)
+    return rec
 
-    with st.expander("The report in words, and what limits it"):
+
+def forecast_section(rec) -> None:
+    """The consequence over time, at the page's full width.
+
+    Separated from `repair_card` because the two want different room. The
+    treatment is three lines and belongs beside the score; the forecast is a
+    chart, and squeezed into a third of the page its bands collapse into
+    stripes and its lines cross where they do not.
+    """
+    if rec is None or rec.rung is NONE:
+        return
+    st.divider()
+    left, right = st.columns([1.9, 1], gap="large")
+    with left:
+        st.markdown("##### What happens next")
+        years = st.slider("Planning horizon (years)", 5, 25, PLAN_DEFAULT_YEARS,
+                          key="plan_years",
+                          help="How far ahead to carry the decline. A longer "
+                               "horizon favours treating early, because the "
+                               "repair that prevention avoids has time to fall "
+                               "due inside it.")
+        plans = compare(rec.pci_now, recommended=rec.rung, years=years)
+        st.markdown(forecast_chart(plans), unsafe_allow_html=True)
+        st.markdown(
+            '<div class="sr-note">Decline at the rate Soataliyev measured on '
+            'four Tashkent-region roads, \u22122.05 PCI a year. Gains are Mathew '
+            '&amp; Isaac Table 1, applied at the condition the road is in when '
+            'the work happens. Neither source knows this street\u2019s age, so '
+            'this is the shape of the choice, not a dated forecast.</div>',
+            unsafe_allow_html=True)
+    with right:
+        st.markdown("##### The report")
         lang = st.radio("Language", ("uz", "ru", "en"), horizontal=True,
-                        format_func={"uz": "O'zbekcha", "ru": "Русский",
+                        format_func={"uz": "O\u2018zbekcha", "ru": "\u0420\u0443\u0441\u0441\u043a\u0438\u0439",
                                      "en": "English"}.get,
                         key="explain_lang", label_visibility="collapsed")
         st.markdown(render(brief(rec, lang=lang, strategies=plans)))
@@ -577,11 +712,12 @@ if mode == "Photograph":
         severity_row({s: grade((h, w), dets, sev=s).pci
                       for s in ("low", "medium", "high")}, severity)
         breakdown(result, dets)
-        repair_card(result)
+        rec = repair_card(result)
         if result.excluded:
             st.markdown('<div class="sr-note">Excluded: '
                         + ", ".join(f"{k} ×{v}" for k, v in result.excluded.items())
                         + "</div>", unsafe_allow_html=True)
+    forecast_section(rec)
 
 # ───────────────────────────────────────────────────────────────── video
 else:
@@ -674,7 +810,8 @@ else:
     with right:
         score_card(result)
         breakdown(result, dets)
-        repair_card(result)
+        rec = repair_card(result)
+    forecast_section(rec)
 
     with st.expander(f"All {len(graded)} frames"):
         st.dataframe(
