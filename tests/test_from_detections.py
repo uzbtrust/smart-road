@@ -9,12 +9,15 @@ from __future__ import annotations
 
 import math
 
+import numpy as np
 import pytest
 
 from smartroad.detect.tiled import Detection
 from smartroad.geometry.ipm import Camera
-from smartroad.pci.from_detections import (CLASS_TO_DISTRESS, inspected_area_m2,
-                                           pci_from_detections, quantify)
+from smartroad.pci.from_detections import (CLASS_TO_DISTRESS, Quantity,
+                                           inspected_area_m2,
+                                           pci_from_detections,
+                                           pci_from_quantities, quantify)
 
 # Roughly the survey vehicle: 25 mm equivalent on a 1920x1080 frame, 1.95 m up.
 CAM = Camera.create(width=1920, height=1080, height_m=1.95,
@@ -52,7 +55,7 @@ class TestGroundArea:
         x1, y1, x2, y2 = box_for_ground_rect(-1.0, 1.0, 5.0, 5.5)
         det = Detection(x1, y1, x2, y2, 0.9, 3)          # patching, an area distress
 
-        quantities, area, _ = quantify([det], CAM, severity="medium",
+        quantities, area, _, _ = quantify([det], CAM, severity="medium",
                                        class_names=NAMES, near_m=NEAR, far_m=FAR)
         assert len(quantities) == 1
         assert quantities[0].amount == pytest.approx(1.0, rel=0.10)
@@ -99,7 +102,7 @@ class TestQuantify:
     def test_density_is_amount_over_inspected_area(self):
         x1, y1, x2, y2 = box_for_ground_rect(-1.0, 1.0, 5.0, 8.0)
         det = Detection(x1, y1, x2, y2, 0.9, 3)
-        quantities, area, _ = quantify([det], CAM, severity="medium",
+        quantities, area, _, _ = quantify([det], CAM, severity="medium",
                                        class_names=NAMES, near_m=NEAR, far_m=FAR)
         q = quantities[0]
         assert q.density_pct == pytest.approx(q.amount / area * 100)
@@ -108,7 +111,7 @@ class TestQuantify:
         """Road markings and manholes are not pavement distresses."""
         x1, y1, x2, y2 = box_for_ground_rect(-1.0, 1.0, 5.0, 8.0)
         det = Detection(x1, y1, x2, y2, 0.9, 7)
-        quantities, _, excluded = quantify([det], CAM, severity="medium",
+        quantities, _, excluded, _ = quantify([det], CAM, severity="medium",
                                            class_names=NAMES, near_m=NEAR, far_m=FAR)
         assert quantities == []
         assert excluded["marking_manhole"] == 1
@@ -144,14 +147,14 @@ class TestQuantify:
     def test_detections_of_one_class_are_pooled(self):
         a = Detection(*box_for_ground_rect(-1.0, 0.0, 5.0, 6.0), 0.9, 3)
         b = Detection(*box_for_ground_rect(0.5, 1.5, 6.0, 7.0), 0.8, 3)
-        quantities, _, _ = quantify([a, b], CAM, severity="medium",
+        quantities, _, _, _ = quantify([a, b], CAM, severity="medium",
                                     class_names=NAMES, near_m=NEAR, far_m=FAR)
         assert len(quantities) == 1
         assert quantities[0].detections == 2
 
     def test_detections_beyond_the_measurable_band_are_dropped(self):
         far = Detection(*box_for_ground_rect(-1.0, 1.0, 60.0, 70.0), 0.9, 3)
-        quantities, _, excluded = quantify([far], CAM, severity="medium",
+        quantities, _, excluded, _ = quantify([far], CAM, severity="medium",
                                            class_names=NAMES, near_m=NEAR, far_m=FAR)
         assert quantities == []
         assert excluded
@@ -206,3 +209,93 @@ class TestPci:
         with pytest.raises(ValueError):
             pci_from_detections([], up, severity="medium", class_names=NAMES,
                                 roi=(0, 0, 1920, 200))
+
+
+# ------------------------------------------- severity: measured or assumed
+
+class TestMeasuredSeverity:
+    """Wiring `measure/width.py` into grading.
+
+    The module was written, tested and then used nowhere for a fortnight, so
+    what is under test here is the join: that an image reaches the measurement,
+    that a measured severity survives into the quantity, that a distress ASTM
+    does not grade by width is left alone, and that the count of each is
+    reported rather than left for the reader to guess at.
+    """
+
+    @staticmethod
+    def _frame(width_px=9, h=1080, w=1920, dark=40, grey=140):
+        """A dark vertical band on noisy asphalt, at a known pixel width."""
+        rng = np.random.default_rng(0)
+        img = np.full((h, w), grey, dtype=np.int16)
+        img += rng.integers(-6, 7, size=(h, w))
+        img = np.clip(img, 0, 255).astype(np.uint8)
+        x = w // 2
+        img[:, x:x + width_px] = dark
+        return np.stack([img] * 3, axis=-1)
+
+    @staticmethod
+    def _camera():
+        from smartroad.geometry.ipm import Camera
+        return Camera.create(width=1920, height=1080, height_m=1.70,
+                             focal_35mm=25.0, horizon_row=0.139 * 1080)
+
+    @staticmethod
+    def _crack_det(width_px=9):
+        x = 1920 // 2
+        # rows 700-850 are 3.3-4.0 m out: inside the 3-15 m band, and
+        # close enough that 9 px still spans the 10 mm boundary.
+        return Detection(x - 20, 700, x + width_px + 20, 850, 0.9, 0)
+
+    def test_without_an_image_nothing_is_measured(self):
+        cam = self._camera()
+        _, _, _, source = quantify([self._crack_det()], cam, severity="low",
+                                   class_names=NAMES, near_m=3.0, far_m=15.0)
+        assert source == {"assumed": 1}
+
+    def test_with_an_image_a_crack_is_measured(self):
+        cam = self._camera()
+        frame = self._frame()
+        _, _, _, source = quantify([self._crack_det()], cam, severity="low",
+                                   class_names=NAMES, near_m=3.0, far_m=15.0,
+                                   image=frame)
+        assert source.get("measured") == 1
+
+    def test_a_measured_severity_overrides_the_assumption(self):
+        """The point of the whole exercise: the answer stops depending on the
+        control the user happened to leave the slider on."""
+        cam, frame = self._camera(), self._frame(width_px=25)
+        got = set()
+        for assumed in ("low", "medium", "high"):
+            quantities, *_ = quantify([self._crack_det(25)], cam,
+                                      severity=assumed, class_names=NAMES,
+                                      near_m=3.0, far_m=15.0, image=frame)
+            got |= {q.severity for q in quantities}
+        assert len(got) == 1, f"the measurement did not pin the severity: {got}"
+
+    def test_a_distress_astm_grades_by_pattern_is_never_measured(self):
+        """Alligator cracking is graded by pattern and potholes by depth.
+        Handing either a width would invent a criterion the standard omits."""
+        cam, frame = self._camera(), self._frame()
+        x = 1920 // 2
+        alligator = Detection(x - 20, 700, x + 30, 850, 0.9, 1)
+        _, _, _, source = quantify([alligator], cam, severity="low",
+                                   class_names=NAMES, near_m=3.0, far_m=15.0,
+                                   image=frame)
+        assert source == {"assumed": 1}
+
+    def test_one_distress_at_two_severities_is_two_quantities(self):
+        """ASTM 9.1 totals by type *and* severity. Measurement is what makes
+        that reachable: before it, every detection in a frame shared one."""
+        a = Quantity("longitudinal_transverse_cracking", "low", 4.0, "linear", 4.0, 1)
+        b = Quantity("longitudinal_transverse_cracking", "high", 6.0, "linear", 6.0, 1)
+        result = pci_from_quantities([a, b], 200.0)
+        assert len(result.deduct_values) == 2
+
+    def test_the_split_between_measured_and_assumed_is_reported(self):
+        result = pci_from_quantities([], 100.0, {}, {"measured": 3, "assumed": 1})
+        assert result.severity_source == {"measured": 3, "assumed": 1}
+        assert result.measured_fraction == pytest.approx(0.75)
+
+    def test_measured_fraction_is_zero_when_nothing_was_measured(self):
+        assert pci_from_quantities([], 100.0).measured_fraction == 0.0

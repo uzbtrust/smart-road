@@ -364,13 +364,29 @@ def _deduct_of(q: Any) -> float:
 def _caveats(assessment: Any, actions: Sequence[Action], rung: Rung) -> list[str]:
     """Everything about this recommendation the reader should not have to find out."""
     out: list[Caveat] = []
+    source = getattr(assessment, "severity_source", None) or {}
+    measured, assumed = source.get("measured", 0), source.get("assumed", 0)
     severities = {a.severity for a in actions}
-    if len(severities) == 1 and actions:
+
+    if actions and measured and assumed:
+        # The normal case once width measurement is on: the near cracks are
+        # measured and the far ones, and everything ASTM grades by pattern or
+        # depth, still are not.
+        out.append(Caveat("partly_measured_severity",
+            f"{measured} of {measured + assumed} severities were measured from "
+            f"crack width; the remaining {assumed} were assumed, because ASTM "
+            f"grades those by pattern or depth rather than width, or because "
+            f"they are too far from the camera to resolve the 10 mm boundary"))
+    elif actions and measured and not assumed:
+        out.append(Caveat("measured_severity",
+            f"all {measured} severities were measured from crack width rather "
+            f"than assumed, so the score does not move with the severity control"))
+    elif len(severities) == 1 and actions:
         sev = next(iter(severities))
         out.append(Caveat("assumed_severity",
-            f"every distress was graded {sev} severity because the detector does "
-            f"not predict it; the recommendation moves with that choice, so run "
-            f"it at low and at high to see the range"))
+            f"every distress was graded {sev} severity because none could be "
+            f"measured; the recommendation moves with that choice, so run it at "
+            f"low and at high to see the range"))
 
     if not actions:
         # Graded from a score with no distress behind it -- a hand survey read

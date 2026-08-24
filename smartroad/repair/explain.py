@@ -113,6 +113,20 @@ CAVEAT_TEXT: dict[str, dict[str, str]] = {
         "ru": "детектор не предсказывает степень, поэтому все дефекты оценены "
               "одинаково; рекомендация зависит от этого выбора — пересчитайте "
               "её при низкой и высокой степени"},
+    "partly_measured_severity": {
+        "uz": "jiddiyliklarning bir qismi yoriq kengligidan o'lchandi, qolgani "
+              "taxmin qilindi — ASTM ularni kenglik emas, naqsh yoki chuqurlik "
+              "bo'yicha baholaydi, yoki ular kameradan 10 mm chegarasini "
+              "ajratib bo'lmaydigan darajada uzoqda",
+        "ru": "часть степеней измерена по ширине трещины, остальные приняты по "
+              "умолчанию — ASTM оценивает их по рисунку или глубине, а не по "
+              "ширине, либо они слишком далеко от камеры, чтобы различить "
+              "границу в 10 мм"},
+    "measured_severity": {
+        "uz": "barcha jiddiyliklar yoriq kengligidan o'lchandi, taxmin "
+              "qilinmadi — shuning uchun baho jiddiylik slayderiga bog'liq emas",
+        "ru": "все степени измерены по ширине трещины, а не приняты по "
+              "умолчанию — поэтому оценка не зависит от ползунка степени"},
     "no_distress_detail": {
         "uz": "bu faqat ball asosida baholandi — qaysi nuqsonlar shu ballni "
               "bergani qayd etilmagan, shuning uchun ta'mir turi mexanizmdan "

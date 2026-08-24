@@ -39,7 +39,7 @@ needs detections tracked between frames, which is a different piece of work.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from smartroad.survey.frames import GeoFrame
 
@@ -221,6 +221,13 @@ class SectionAssessment:
     quantities: list
     deduct_values: list[float]
     excluded: dict[str, int]
+    #: {"measured": n, "assumed": n} pooled over the section's frames.
+    severity_source: dict[str, int] = field(default_factory=dict)
+
+    @property
+    def measured_fraction(self) -> float:
+        total = sum(self.severity_source.values())
+        return 0.0 if not total else self.severity_source.get("measured", 0) / total
 
     @property
     def summary(self) -> str:
@@ -232,11 +239,16 @@ class SectionAssessment:
 
 def assess_sections(sections: list["Section"], detections_by_frame, camera, *,
                     severity: str, class_names: dict[int, str],
-                    roi: tuple[int, int, int, int] | None = None
-                    ) -> list[SectionAssessment]:
+                    roi: tuple[int, int, int, int] | None = None,
+                    images_by_frame=None) -> list[SectionAssessment]:
     """Grade each section from the frames that measured it.
 
     `detections_by_frame` maps a frame's `t_s` to its detections.
+    `images_by_frame` maps the same key to the frame itself, and supplying it
+    lets severity be measured from crack width instead of assumed. It is
+    optional because a caller that has already discarded the pixels -- a
+    re-grade from stored detections, say -- can still produce a section PCI,
+    and should not be forced to decode the video again to do it.
 
     Quantities are summed across the section's slices and divided by the total
     area those slices inspected, which is the density ASTM asks for -- amount
@@ -254,6 +266,7 @@ def assess_sections(sections: list["Section"], detections_by_frame, camera, *,
         units: dict[str, str] = {}
         area = 0.0
         excluded: dict[str, int] = {}
+        source: dict[str, int] = {}
 
         for window in section.windows:
             # A trimmed slice can land wholly outside the searched region: the
@@ -268,12 +281,15 @@ def assess_sections(sections: list["Section"], detections_by_frame, camera, *,
                     excluded.get("slice outside the searched region", 0) + 1
                 continue
             dets = detections_by_frame.get(window.frame.t_s, ())
-            quantities, slice_area, slice_excluded = quantify(
+            image = (images_by_frame or {}).get(window.frame.t_s)
+            quantities, slice_area, slice_excluded, slice_source = quantify(
                 dets, camera, severity=severity, class_names=class_names,
-                roi=roi, near_m=window.near_m, far_m=window.far_m)
+                roi=roi, near_m=window.near_m, far_m=window.far_m, image=image)
             area += slice_area
             for name, n in slice_excluded.items():
                 excluded[name] = excluded.get(name, 0) + n
+            for name, n in slice_source.items():
+                source[name] = source.get(name, 0) + n
             for q in quantities:
                 key = (q.distress, q.severity)
                 totals[key] = totals.get(key, 0.0) + q.amount
@@ -286,10 +302,11 @@ def assess_sections(sections: list["Section"], detections_by_frame, camera, *,
                      detections=counts[(d, sev)])
             for (d, sev), a in sorted(totals.items())
         ]
-        graded = pci_from_quantities(merged, area, excluded)
+        graded = pci_from_quantities(merged, area, excluded, source)
         out.append(SectionAssessment(section, graded.pci, graded.rating,
                                      graded.max_cdv, graded.q, area, merged,
-                                     graded.deduct_values, graded.excluded))
+                                     graded.deduct_values, graded.excluded,
+                                     graded.severity_source))
     return out
 
 

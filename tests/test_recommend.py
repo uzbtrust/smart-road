@@ -317,7 +317,29 @@ def test_missing_block_cracking_is_always_declared():
 
 def test_a_uniform_severity_is_declared():
     r = recommend(graded("alligator_cracking", "medium", 10.0))
-    assert any("does not predict it" in c for c in r.caveats)
+    assert any(c.key == "assumed_severity" for c in r.caveats)
+    assert any("none could be measured" in c for c in r.caveats)
+
+
+def test_a_partly_measured_frame_says_how_many():
+    """The normal case with width measurement on: near cracks measured, far
+    ones and the pattern-graded distresses still assumed."""
+    a = pci_from_quantities(
+        [Quantity("alligator_cracking", "medium", 10.0, "area", 10.0, 3),
+         Quantity("longitudinal_transverse_cracking", "high", 4.0, "linear", 4.0, 1)],
+        100.0, {}, {"measured": 1, "assumed": 3})
+    caveats = recommend(a).caveats
+    assert any(c.key == "partly_measured_severity" for c in caveats)
+    assert any("1 of 4 severities were measured" in c for c in caveats)
+
+
+def test_a_fully_measured_frame_says_the_control_no_longer_moves_it():
+    a = pci_from_quantities(
+        [Quantity("longitudinal_transverse_cracking", "high", 4.0, "linear", 4.0, 2)],
+        100.0, {}, {"measured": 2})
+    caveats = recommend(a).caveats
+    assert any(c.key == "measured_severity" for c in caveats)
+    assert not any(c.key == "assumed_severity" for c in caveats)
 
 
 def test_subgrade_distress_is_declared_beyond_the_ladder():
