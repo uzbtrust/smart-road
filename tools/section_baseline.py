@@ -59,6 +59,8 @@ def measure(video: Path, gpx: Path, *, every_s: float, section_m: float,
         from smartroad.survey.sections import spacing_for_coverage
         info = probe_video(video)
         w, h = 1280, round(1280 * info.height / info.width)
+        # 1.70 m is measured, not assumed: the survey team put the phone
+        # camera at 170 cm above the asphalt (the Ford rig sits at 285 cm).
         probe_cam = Camera.create(width=w, height=h, height_m=1.70,
                                   focal_35mm=25.0, horizon_row=0.139 * h)
         every_m = spacing_for_coverage(probe_cam, road_roi(w, h, top_fraction=sky),

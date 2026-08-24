@@ -78,14 +78,18 @@ gives max CDV **51** and PCI **49**, this gives **51.4** and **48.6**.
 What this figure is **not**:
 
 - **A certified sample-unit PCI.** ASTM's asphalt sample unit is 232 ± 93 m²;
-  this frame covers {area:.0f} m². A real survey aggregates frames into sample
-  units, which needs frame-to-frame deduplication.
-- **Severity-aware.** Every detection is graded `{sev}` because the model does
-  not predict severity.
+  this frame covers {area:.0f} m². Aggregating frames into real sample units at
+  a surveyed chainage is what **Street survey** mode does.
+- **Fully severity-aware.** Cracks ASTM grades by width are measured from the
+  image; everything else falls back to `{sev}`. The count of each is shown
+  beside the score, because alligator cracking is graded by pattern and
+  potholes by depth, and a crack too far from the camera cannot resolve the
+  10 mm boundary either way.
 - **Insensitive to camera height.** Both the distress and the surface grow with
   the {h:.2f} m, but not in step — the measured band is a fixed ground depth — so
   they do not cancel. Measured: 1.95 m to 2.60 m took an area density from 7.6 %
-  to 13.3 %.
+  to 13.3 %. The 1.70 m default is not a guess: the survey team measured the
+  phone camera at 170 cm above the asphalt.
 
 `Marking / manhole` is detected but never graded — markings and manhole covers
 are not pavement distresses. They are in the class list because they are what a
@@ -809,7 +813,10 @@ with st.sidebar:
                                     "scale with height², so for area distresses "
                                     "the two largely cancel in the density. It "
                                     "bites hardest on cracks and potholes, whose "
-                                    "quantity is a length or a count.")
+                                    "quantity is a length or a count. The 1.70 m "
+                                    "default is the survey team's own "
+                                    "measurement of the phone camera; the Ford "
+                                    "platform sits at 2.85 m.")
     focal_35 = st.number_input("Focal length, 35 mm equivalent (mm)", 10.0, 100.0,
                                25.0, 1.0, help="From the camera's EXIF. Wrong here "
                                                "and every distance is wrong.")
