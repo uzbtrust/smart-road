@@ -124,3 +124,48 @@ Endi butun ko'cha o'lchanadi va farqning sababi bittagina qoldi: **model**.
 491 kadrda bloksimon yoriq **nol marta** topildi, professorning qo'l
 o'lchovida esa u CDL ning 46 % i. Qolgan +25 punkt shundan va jiddiylikni
 taxmin qilishdan kelib chiqadi — namuna olishdan emas.
+
+
+---
+
+## 6. 4K nima beradi — arifmetika emas, o'lchov
+
+2026-08-24. `IMG_9769.MOV` (to'g'ri yo'nalish, qayta olingan, 3840×2160) dan
+21 kadr olindi va **bir xil kadrlar** ikki aniqlikda ishlatildi.
+
+Avval arifmetika nima deydi: 10 mm yoriq (past/o'rta chegarasi) uch pikselni
+qoplashi kerak, va u
+
+| Aniqlik | Ishonchli masofa | Qidiruv tasmasi |
+|---|---|---|
+| 1280×720 | **2.59 m** | 3.00–6.83 m |
+| 1920×1080 | 4.13 m | 3.00–6.83 m |
+| 3840×2160 | **8.76 m** | 3.00–6.83 m |
+
+1280 da tasma 3.00 m dan boshlanadi, ishonchlilik esa 2.59 m da tugaydi — ya'ni
+**chegaradagi yoriq hech qachon o'lchanmaydi**. 4K da 8.76 m tasmaning narigi
+chetidan ham uzoq.
+
+Endi haqiqiy natija:
+
+| | Baholanadigan | Kenglik bo'yicha | O'lchandi | Baholanadigandan | **Kenglikdan** |
+|---|---|---|---|---|---|
+| 1280×720 | 112 | 103 | 59 | 52.7 % | **57.3 %** |
+| **3840×2160** | 100 | 91 | 73 | **73.0 %** | **80.2 %** |
+
+⚠️ **100 % bo'lmasligi kutilgan va to'g'ri.** Chegara masofa emas, **nuqson
+turi**: ASTM to'rsimon yoriqni naqsh bo'yicha, chuqurchani chuqurlik bo'yicha
+baholaydi. Ushbu namunada 100 ta baholanadigan aniqlanishning 91 tasi kenglik
+bo'yicha baholanadi — ya'ni **shift 91 %**, va 4K undan 80.2 % ni oladi.
+
+Qolgan ~20 % — `measure_width` yoriqsimon narsa topmagan qutilar: soya, noto'g'ri
+aniqlash, yoki hali ham juda ingichka.
+
+**Xulosa:** 4K yoriqlarning **57 % → 80 %** ini o'lchovga aylantiradi. Bu
+Yangizamon uchun eng katta yagona sifat sakrashi, va u qo'shimcha yozuv talab
+qilmaydi — `IMG_9769/9770.MOV` allaqachon bor.
+
+⚠️ Lekin ular **kilometrajga bog'lanmaydi**: qurilmaning GPS eksportida vaqt
+yo'q (`Время` 238 qatorda ham `05:00:00`). Videolarning o'zida vaqt bor
+(06:35:50 va 06:41:32 UTC). Yetishmayotgan yagona narsa — o'sha kunning telefon
+GPX i, 3-avgustda bo'lgani kabi.
