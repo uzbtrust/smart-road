@@ -540,12 +540,17 @@ def forecast_section(rec) -> None:
         st.markdown(render(brief(rec, lang=lang, strategies=plans)))
 
 
-def severity_row(scores: dict[str, float], chosen: str) -> None:
+def severity_row(scores: dict[str, float], chosen: str, result=None) -> None:
     """PCI at all three ASTM severities, with the selected one marked.
 
     The detector cannot tell low from high, so a single number would imply a
     precision the input does not have. Showing the whole range makes the size of
     that uncertainty part of the answer instead of a footnote.
+
+    Where severities were measured from crack width the range narrows, and
+    those detections do not move with the control at all. The note underneath
+    says how many, because a spread of three numbers means something different
+    when most of the input is pinned to a measurement.
     """
     cells = []
     for sev in ("low", "medium", "high"):
@@ -563,10 +568,22 @@ def severity_row(scores: dict[str, float], chosen: str) -> None:
             f'{pci:.0f}</div></div>')
     st.markdown('<div style="display:flex;gap:.4rem;margin:.2rem 0 .1rem 0">'
                 + "".join(cells) + "</div>", unsafe_allow_html=True)
-    st.markdown('<div class="sr-note">Same detections, graded at each ASTM '
-                'severity. The detector does not predict severity, so this is '
-                'the range the answer really occupies.</div>',
-                unsafe_allow_html=True)
+    source = getattr(result, "severity_source", None) or {}
+    measured, assumed = source.get("measured", 0), source.get("assumed", 0)
+    if measured and assumed:
+        note = (f'<b>{measured} of {measured + assumed}</b> severities measured '
+                f'from crack width; the other {assumed} follow this control. '
+                f'ASTM grades alligator cracking by pattern and potholes by '
+                f'depth, and a crack too far off cannot resolve the 10 mm '
+                f'boundary.')
+    elif measured:
+        note = (f'All <b>{measured}</b> severities measured from crack width. '
+                f'This control changes nothing here.')
+    else:
+        note = ('Same detections, graded at each ASTM severity. Nothing here '
+                'could be measured, so this is the range the answer really '
+                'occupies.')
+    st.markdown(f'<div class="sr-note">{note}</div>', unsafe_allow_html=True)
 
 
 # ───────────────────────────────────────────────────────────────── header
@@ -664,14 +681,21 @@ if payload is None:
 names = dict(load_model().names)
 
 
-def grade(frame_shape, dets, sev: str | None = None):
-    h, w = frame_shape
+def grade(frame, dets, sev: str | None = None):
+    """Grade one frame, measuring every severity that can be measured.
+
+    The frame itself is passed, not just its shape, because severity for the
+    width-graded cracks comes out of the pixels. `sev` is the fallback for the
+    rest -- alligator by pattern, potholes by depth, and anything too far off
+    for 10 mm to span three pixels.
+    """
+    h, w = frame.shape[:2]
     cam = Camera.create(width=w, height=h, height_m=height_m,
                         focal_35mm=focal_35, horizon_row=horizon * h)
     return pci_from_detections(dets, cam, severity=sev or severity,
                                class_names=names,
                                roi=road_roi(w, h, top_fraction=top),
-                               near_m=3.0, far_m=far_m)
+                               near_m=3.0, far_m=far_m, image=frame)
 
 
 # ───────────────────────────────────────────────────────────────── photograph
@@ -682,7 +706,7 @@ if mode == "Photograph":
     with st.spinner("Detecting…"):
         dets = detect_image(payload, conf, tiled, overlap, top)
     try:
-        result = grade((h, w), dets)
+        result = grade(frame, dets)
     except ValueError as exc:
         st.error(str(exc))
         st.stop()
@@ -709,8 +733,8 @@ if mode == "Photograph":
                                            sev=severity, h=height_m))
     with right:
         score_card(result)
-        severity_row({s: grade((h, w), dets, sev=s).pci
-                      for s in ("low", "medium", "high")}, severity)
+        severity_row({s: grade(frame, dets, sev=s).pci
+                      for s in ("low", "medium", "high")}, severity, result)
         breakdown(result, dets)
         rec = repair_card(result)
         if result.excluded:
@@ -740,7 +764,7 @@ else:
     graded = []
     for t, jpeg, dets in samples:
         img = Image.open(io.BytesIO(jpeg)).convert("RGB")
-        graded.append((t, img, dets, grade(img.size[::-1], dets)))
+        graded.append((t, img, dets, grade(np.asarray(img), dets)))
 
     scores = [g[3].pci for g in graded]
     worst = min(graded, key=lambda g: g[3].pci)
