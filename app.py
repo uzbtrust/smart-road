@@ -26,7 +26,13 @@ from smartroad.pci.engine import RATING_SCALE
 from smartroad.pci.from_detections import pci_from_detections
 from smartroad.repair.explain import brief, render
 from smartroad.repair.plan import PLAN_DEFAULT_YEARS, compare
+from smartroad.pci.from_detections import measure_severities
 from smartroad.repair.recommend import NONE, PCI_REQUIRES_WORK, recommend
+from smartroad.survey.frames import locate_frames
+from smartroad.survey.sections import (assess_sections, coverage_report,
+                                       disjoint_windows, effective_band,
+                                       spacing_for_coverage, split_into_sections)
+from smartroad.survey.video import iter_frames
 from smartroad.survey.video import extract_frames, probe_video
 
 ROOT = Path(__file__).resolve().parent
@@ -296,14 +302,20 @@ def score_card(result) -> None:
     st.markdown(scale_bar(result.pci), unsafe_allow_html=True)
 
 
-def breakdown(result, dets) -> None:
+def breakdown(result, n_boxes: int) -> None:
+    """Densities and the deduct chain. `n_boxes` is only the count shown.
+
+    A frame passes the detections it drew; a section passes the total across
+    every frame that measured it, and neither has a list the other would
+    recognise, so the count is what crosses the boundary.
+    """
     a, b = st.columns(2)
     a.markdown(f'<div class="sr-stat"><div class="k">Surface measured</div>'
                f'<div class="v">{result.inspected_area_m2:.0f}<span class="u"> m²</span>'
                f'</div></div>', unsafe_allow_html=True)
     b.markdown(f'<div class="sr-stat"><div class="k">Distress types</div>'
                f'<div class="v">{len(result.quantities)}'
-               f'<span class="u"> / {len(dets)} boxes</span></div></div>',
+               f'<span class="u"> / {n_boxes} boxes</span></div></div>',
                unsafe_allow_html=True)
     if not result.quantities:
         st.info("No gradable distress inside the measurable band.")
@@ -540,6 +552,98 @@ def forecast_section(rec) -> None:
         st.markdown(render(brief(rec, lang=lang, strategies=plans)))
 
 
+def chainage_strip(assessments) -> str:
+    """The street end to end, each section coloured by its PCI.
+
+    Widths are proportional to length, not to section count, because the last
+    section of a street is usually a stub and drawing it the same width as a
+    full one misrepresents where the road actually is.
+    """
+    span = sum(a.section.length_m for a in assessments) or 1.0
+    cells = "".join(
+        f'<div style="flex:{a.section.length_m / span:.4f};height:34px;'
+        f'background:{band(a.pci)[1]};color:{ink_for(band(a.pci)[1])};'
+        f'display:flex;align-items:center;justify-content:center;'
+        f'font-size:.7rem;font-weight:700" '
+        f'title="{a.section.start_m:.0f}-{a.section.end_m:.0f} m — PCI '
+        f'{a.pci:.0f} ({a.rating}), {a.section.coverage_fraction*100:.0f}% '
+        f'measured">{a.pci:.0f}</div>'
+        for a in assessments)
+    first, last = assessments[0].section, assessments[-1].section
+    return (f'<div style="display:flex;gap:2px;border-radius:8px;overflow:hidden">'
+            f'{cells}</div>'
+            f'<div style="display:flex;justify-content:space-between;'
+            f'font-size:.72rem;opacity:.55;margin-top:.3rem">'
+            f'<span>{first.start_m:.0f} m</span>'
+            f'<span>{last.end_m:.0f} m</span></div>')
+
+
+def street_survey(video_bytes: bytes, gpx_bytes: bytes, *, section_m: float,
+                  max_frames: int):
+    """Grade a whole street from a drive and its GPS track.
+
+    Frames are spaced by distance rather than by time, because a frame measures
+    a band of fixed depth ahead of the camera and it is that depth, not a
+    duration, which decides whether the frames tile the road. Severity is
+    measured while each frame is decoded and the pixels are then released.
+    """
+    with tempfile.NamedTemporaryFile(suffix=Path(name).suffix, delete=False) as fh:
+        fh.write(video_bytes)
+        video = Path(fh.name)
+    with tempfile.NamedTemporaryFile(suffix=".gpx", delete=False) as fh:
+        fh.write(gpx_bytes)
+        gpx = Path(fh.name)
+
+    try:
+        info = probe_video(video)
+        long_side = 1280
+        w = min(long_side, info.width)
+        h = round(info.height * w / info.width)
+        camera = Camera.create(width=w, height=h, height_m=height_m,
+                               focal_35mm=focal_35, horizon_row=horizon * h)
+        roi = road_roi(w, h, top_fraction=top)
+        near, far = effective_band(camera, roi, 3.0, far_m)
+        step = spacing_for_coverage(camera, roi, 3.0, far_m)
+
+        # Without the cap, to find out whether the cap is what stopped us.
+        # coverage_report measures the span the frames reached, so a truncated
+        # survey reports 100% of a shorter street and looks complete.
+        wanted = locate_frames(video, gpx, every_m=step)
+        geo = wanted[:max_frames]
+        if not geo:
+            return None, "No frames of that clip fall on the track."
+        truncated = len(wanted) - len(geo)
+
+        by_frame, sev_by_frame = {}, {}
+        bar = st.progress(0.0, text=f"Grading {len(geo)} frames…")
+        times = [g.t_s for g in geo]
+        for i, (t_s, pil) in enumerate(
+                iter_frames(video, long_side=long_side, at_times=times), 1):
+            frame = np.asarray(pil.convert("RGB"))
+            dets = _detect(frame, conf, tiled, overlap, top)
+            by_frame[t_s] = dets
+            sev_by_frame[t_s] = measure_severities(
+                dets, camera, class_names=names, image=frame)
+            bar.progress(i / len(geo), text=f"Grading frame {i} of {len(geo)}…")
+        bar.empty()
+
+        windows = disjoint_windows(geo, near_m=near, far_m=far)
+        sections = split_into_sections(windows, section_m=section_m)
+        graded = assess_sections(sections, by_frame, camera, severity=severity,
+                                 class_names=names, roi=roi,
+                                 severities_by_frame=sev_by_frame)
+        return {"graded": graded, "coverage": coverage_report(windows),
+                "band": (near, far), "step": step, "frames": len(geo),
+                "truncated": truncated,
+                "reachable_m": wanted[-1].chainage_m - wanted[0].chainage_m,
+                "camera": camera}, None
+    except ValueError as exc:
+        return None, str(exc)
+    finally:
+        video.unlink(missing_ok=True)
+        gpx.unlink(missing_ok=True)
+
+
 def severity_row(scores: dict[str, float], chosen: str, result=None) -> None:
     """PCI at all three ASTM severities, with the selected one marked.
 
@@ -597,9 +701,11 @@ st.markdown(f'<div class="sr-links"><a href="{GITHUB_URL}">Code</a> · '
 
 # ───────────────────────────────────────────────────────────────── controls
 with st.sidebar:
-    mode = st.radio("Input", ["Photograph", "Drive video"], horizontal=True)
+    mode = st.radio("Input", ["Photograph", "Drive video", "Street survey"],
+                    horizontal=True)
 
     payload = name = None
+    gpx_payload = None
     if mode == "Photograph":
         pics = sorted(SAMPLES.glob("*.jpg")) if SAMPLES.is_dir() else []
         src = st.radio("Source", ["Sample", "Upload"], horizontal=True,
@@ -632,6 +738,45 @@ with st.sidebar:
                 payload, name = up.read(), up.name
         every_s = st.slider("Sample every (s)", 0.5, 5.0, 1.0, 0.5)
         max_frames = st.slider("Max frames", 4, 40, 15, 1)
+
+    if mode == "Street survey":
+        st.caption("A drive and its GPS track become PCI per section of road, "
+                   "at real chainage. This is the survey a road authority buys; "
+                   "the other two modes grade a picture.")
+        pair = (SAMPLES / "yangizamon_survey_60s.mp4",
+                SAMPLES / "yangizamon_survey.gpx")
+        has_pair = all(p.exists() for p in pair)
+        src = st.radio("Source", ["Sample", "Upload"], horizontal=True,
+                       label_visibility="collapsed", disabled=not has_pair,
+                       index=0 if has_pair else 1, key="survey_src")
+        if src == "Sample" and has_pair:
+            payload, name = pair[0].read_bytes(), pair[0].name
+            gpx_payload = pair[1].read_bytes()
+            st.caption("Yangi Zamon street, 60 s of the forward pass with the "
+                       "track recorded beside it — chainage 507 to 814 m.")
+        else:
+            up_v = st.file_uploader("Drive video", type=["mp4", "mov", "m4v"],
+                                    key="survey_video")
+            up_g = st.file_uploader("GPS track (.gpx)", type=["gpx"],
+                                    key="survey_gpx",
+                                    help="The track recorded during the same "
+                                         "drive. Frame times are matched to it "
+                                         "by clock, so the clip must still "
+                                         "carry the moment it was recorded — a "
+                                         "re-encode usually strips that.")
+            if up_v and up_g:
+                payload, name = up_v.read(), up_v.name
+                gpx_payload = up_g.read()
+        section_m = st.slider("Section length (m)", 50, 500, 100, 50,
+                              help="300 m matches the hand survey this project "
+                                   "is validated against; the sample clip is "
+                                   "only 307 m long, so it starts at 100.")
+        max_frames = st.slider("Frame budget", 20, 400, 60, 20,
+                               help="Frames are spaced by distance so they tile "
+                                    "the road with no gaps. Too few and the "
+                                    "survey simply stops early — it says by how "
+                                    "much, and the part it did reach is still "
+                                    "complete.")
 
     st.markdown("### Distress severity")
     severity = st.select_slider(
@@ -675,7 +820,10 @@ with st.sidebar:
                            "so detections there are ignored rather than measured.")
 
 if payload is None:
-    st.info("Choose a sample or upload your own to begin.")
+    st.info("Choose a sample or upload your own to begin."
+            if mode != "Street survey" else
+            "A street survey needs both a drive video and the GPS track "
+            "recorded during the same drive.")
     st.stop()
 
 names = dict(load_model().names)
@@ -735,7 +883,7 @@ if mode == "Photograph":
         score_card(result)
         severity_row({s: grade(frame, dets, sev=s).pci
                       for s in ("low", "medium", "high")}, severity, result)
-        breakdown(result, dets)
+        breakdown(result, len(dets))
         rec = repair_card(result)
         if result.excluded:
             st.markdown('<div class="sr-note">Excluded: '
@@ -744,7 +892,7 @@ if mode == "Photograph":
     forecast_section(rec)
 
 # ───────────────────────────────────────────────────────────────── video
-else:
+elif mode == "Drive video":
     with tempfile.NamedTemporaryFile(suffix=Path(name).suffix, delete=False) as fh:
         fh.write(payload)
         tmp = Path(fh.name)
@@ -833,7 +981,7 @@ else:
                     unsafe_allow_html=True)
     with right:
         score_card(result)
-        breakdown(result, dets)
+        breakdown(result, len(dets))
         rec = repair_card(result)
     forecast_section(rec)
 
@@ -854,6 +1002,109 @@ else:
             "fewer frames than sampling every 0.35 s would need.")
 
 # ───────────────────────────────────────────────────────────────── footer
+
+# ────────────────────────────────────────────────────────────── street survey
+else:
+    result, problem = street_survey(payload, gpx_payload,
+                                    section_m=section_m, max_frames=max_frames)
+    if problem:
+        st.error(problem)
+        st.stop()
+
+    graded = result["graded"]
+    cov, near, far = result["coverage"], *result["band"]
+    if not graded:
+        st.error("The track and the clip overlap, but no section could be graded.")
+        st.stop()
+
+    st.markdown("#### Condition along the street")
+    st.markdown(chainage_strip(graded), unsafe_allow_html=True)
+
+    covered = cov["coverage_fraction"]
+    c1, c2, c3, c4 = st.columns(4)
+    for col, k, v, u in (
+            (c1, "Street length", f"{cov['span_m']:.0f}", "m"),
+            (c2, "Measured", f"{covered * 100:.0f}", f"% · {cov['gap_m']:.0f} m unseen"),
+            (c3, "Sections", f"{len(graded)}", f"{result['frames']} frames"),
+            (c4, "Band", f"{near:.1f}–{far:.1f}", f"m · every {result['step']:.1f} m")):
+        col.markdown(f'<div class="sr-stat"><div class="k">{k}</div>'
+                     f'<div class="v">{v}<span class="u"> {u}</span></div></div>',
+                     unsafe_allow_html=True)
+
+    if result["truncated"]:
+        st.warning(
+            f"The frame budget stopped the survey {result['truncated']} frames "
+            f"early, so it covers {cov['span_m']:.0f} m of the "
+            f"{result['reachable_m']:.0f} m this clip and track reach. What was "
+            f"surveyed is complete; the rest was never looked at. Raise the "
+            f"budget to {result['frames'] + result['truncated']} to finish the "
+            f"street.")
+    if covered < 0.95:
+        st.warning(
+            f"Only {covered * 100:.0f}% of the surveyed span fell inside a "
+            f"searched band. The gaps are unsurveyed road, not road known to be "
+            f"sound.")
+
+    st.markdown("##### What each section needs")
+    rows, spend = [], 0.0
+    for a in graded:
+        rec = recommend(a)
+        cost = rec.cost_units
+        spend += (cost[0] + cost[1]) / 2 if cost else 0.0
+        rows.append({
+            "Section": f"{a.section.start_m:.0f}–{a.section.end_m:.0f} m",
+            "PCI": f"{a.pci:.1f}",
+            "Rating": a.rating,
+            "Measured": f"{a.section.coverage_fraction * 100:.0f}%",
+            "Treatment": rec.rung.uz_name or "—",
+            "Cost": f"{cost[0]:.0f}–{cost[1]:.0f}" if cost else "—",
+            "After": f"{rec.pci_after:.1f}",
+        })
+    st.dataframe(rows, hide_index=True, use_container_width=True)
+
+    mean = sum(a.pci * a.section.length_m for a in graded) / \
+        max(1e-9, sum(a.section.length_m for a in graded))
+    below = sum(1 for a in graded if a.pci < PCI_REQUIRES_WORK)
+    src = {k: sum(a.severity_source.get(k, 0) for a in graded)
+           for k in ("measured", "assumed")}
+    total_src = sum(src.values()) or 1
+    d1, d2, d3 = st.columns(3)
+    for col, k, v, u in (
+            (d1, "Street PCI", f"{mean:.0f}", band(mean)[0]),
+            (d2, "Budget", f"{spend:.0f}", "cost units"),
+            (d3, "Severities measured", f"{src['measured'] / total_src * 100:.0f}",
+             f"% of {total_src}")):
+        col.markdown(f'<div class="sr-stat"><div class="k">{k}</div>'
+                     f'<div class="v">{v}<span class="u"> {u}</span></div></div>',
+                     unsafe_allow_html=True)
+    st.markdown(
+        f'<div class="sr-note">Street PCI is length-weighted, not a mean of '
+        f'section scores — a 40 m stub must not weigh the same as a 300 m run. '
+        f'{below} of {len(graded)} sections sit below PCI '
+        f'{PCI_REQUIRES_WORK:.0f}, the condition Soataliyev\u2019s own planning '
+        f'constraint does not allow a road to be left in.</div>',
+        unsafe_allow_html=True)
+
+    worst = min(graded, key=lambda a: a.pci)
+    st.divider()
+    st.markdown(f"#### Worst section — {worst.section.start_m:.0f}"
+                f"–{worst.section.end_m:.0f} m")
+    left, right = st.columns([1.55, 1], gap="large")
+    with left:
+        breakdown(worst, sum(q.detections for q in worst.quantities))
+        st.markdown(
+            f'<div class="sr-note">Graded from {len(worst.section)} frames over '
+            f'{worst.inspected_area_m2:.0f} m\u00b2. Quantities are summed across '
+            f'the section and divided by the area those frames actually looked '
+            f'at, which is the density ASTM asks for — averaging the frames\u2019 '
+            f'own PCIs would be wrong twice over, since PCI is not linear in '
+            f'density and a frame that measured two metres would weigh the same '
+            f'as one that measured twelve.</div>', unsafe_allow_html=True)
+    with right:
+        score_card(worst)
+        rec = repair_card(worst)
+    forecast_section(rec)
+
 st.divider()
 st.markdown('<div class="sr-partner"><b>Project partner —</b> '
             '<a href="https://github.com/BeEngineer-UZ">Raximjon Soataliyev</a>, road '

@@ -1,0 +1,825 @@
+<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>
+<gpx xmlns="http://www.topografix.com/GPX/1/1" xmlns:geotracker="http://ilyabogdanovich.com/gpx/extensions/geotracker" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd" version="1.1" creator="Записано в Геотрекере для Android от Ильи Богдановича">
+  <metadata>
+    <name>3 авг. 2026 г. 16:37:50</name>
+    <author>
+      <name>Записано в Геотрекере для Android от Ильи Богдановича</name>
+      <link href="https://play.google.com/store/apps/details?id=com.ilyabogdanovich.geotracker" />
+    </author>
+    <link href="https://play.google.com/store/apps/details?id=com.ilyabogdanovich.geotracker" />
+    <time>2026-08-03T11:37:50Z</time>
+  </metadata>
+  <trk>
+    <name>3 авг. 2026 г. 16:37:50</name>
+    <src>Записано в Геотрекере для Android от Ильи Богдановича</src>
+    <link href="https://play.google.com/store/apps/details?id=com.ilyabogdanovich.geotracker" />
+    <extensions>
+      <geotracker:meta>
+        <geotracker:length>1811.13</geotracker:length>
+        <geotracker:duration>294445</geotracker:duration>
+        <geotracker:creationtime>2026-08-03T11:37:50Z</geotracker:creationtime>
+        <geotracker:activity>0</geotracker:activity>
+      </geotracker:meta>
+    </extensions>
+    <trkseg>
+      <trkpt lat="41.27073219" lon="69.28750707">
+        <ele>389</ele>
+        <time>2026-08-03T11:38:00Z</time>
+        <extensions>
+          <geotracker:meta s="0" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27076312" lon="69.28766155">
+        <ele>383</ele>
+        <time>2026-08-03T11:38:07Z</time>
+        <extensions>
+          <geotracker:meta c="1.3" s="5.83" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27079979" lon="69.28781225">
+        <ele>384</ele>
+        <time>2026-08-03T11:38:09Z</time>
+        <extensions>
+          <geotracker:meta c="1.28" s="7.4" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.2708443" lon="69.28799825">
+        <ele>383</ele>
+        <time>2026-08-03T11:38:11Z</time>
+        <extensions>
+          <geotracker:meta c="1.31" s="8.62" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27088537" lon="69.28820436">
+        <ele>384</ele>
+        <time>2026-08-03T11:38:13Z</time>
+        <extensions>
+          <geotracker:meta c="1.32" s="8.75" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27092585" lon="69.28842908">
+        <ele>384</ele>
+        <time>2026-08-03T11:38:15Z</time>
+        <extensions>
+          <geotracker:meta c="1.3" s="9.54" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27097095" lon="69.28864843">
+        <ele>384</ele>
+        <time>2026-08-03T11:38:17Z</time>
+        <extensions>
+          <geotracker:meta c="1.3" s="9.4" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27101898" lon="69.28886393">
+        <ele>384</ele>
+        <time>2026-08-03T11:38:19Z</time>
+        <extensions>
+          <geotracker:meta c="1.25" s="9.52" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27107442" lon="69.28907105">
+        <ele>385</ele>
+        <time>2026-08-03T11:38:21Z</time>
+        <extensions>
+          <geotracker:meta c="1.22" s="9.65" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.2711398" lon="69.28927607">
+        <ele>385</ele>
+        <time>2026-08-03T11:38:23Z</time>
+        <extensions>
+          <geotracker:meta c="1.15" s="9.21" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27123942" lon="69.28944706">
+        <ele>385</ele>
+        <time>2026-08-03T11:38:25Z</time>
+        <extensions>
+          <geotracker:meta c="0.89" s="9.36" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27135555" lon="69.28961445">
+        <ele>385</ele>
+        <time>2026-08-03T11:38:27Z</time>
+        <extensions>
+          <geotracker:meta c="0.77" s="9.51" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27148434" lon="69.28977085">
+        <ele>385</ele>
+        <time>2026-08-03T11:38:29Z</time>
+        <extensions>
+          <geotracker:meta c="0.77" s="9.2" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27160927" lon="69.28993212">
+        <ele>385</ele>
+        <time>2026-08-03T11:38:31Z</time>
+        <extensions>
+          <geotracker:meta c="0.76" s="9.86" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27167792" lon="69.29001451">
+        <ele>386</ele>
+        <time>2026-08-03T11:38:32Z</time>
+        <extensions>
+          <geotracker:meta c="0.75" s="9.85" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27174896" lon="69.29009741">
+        <ele>386</ele>
+        <time>2026-08-03T11:38:33Z</time>
+        <extensions>
+          <geotracker:meta c="0.75" s="9.92" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27181509" lon="69.29017964">
+        <ele>386</ele>
+        <time>2026-08-03T11:38:34Z</time>
+        <extensions>
+          <geotracker:meta c="0.76" s="9.97" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27188076" lon="69.29026497">
+        <ele>386</ele>
+        <time>2026-08-03T11:38:35Z</time>
+        <extensions>
+          <geotracker:meta c="0.77" s="9.96" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27194648" lon="69.29034971">
+        <ele>386</ele>
+        <time>2026-08-03T11:38:36Z</time>
+        <extensions>
+          <geotracker:meta c="0.79" s="10.21" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27201315" lon="69.29043168">
+        <ele>386</ele>
+        <time>2026-08-03T11:38:37Z</time>
+        <extensions>
+          <geotracker:meta c="0.77" s="10.07" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27208038" lon="69.29051709">
+        <ele>386</ele>
+        <time>2026-08-03T11:38:38Z</time>
+        <extensions>
+          <geotracker:meta c="0.77" s="10.08" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.2722002" lon="69.29067526">
+        <ele>387</ele>
+        <time>2026-08-03T11:38:40Z</time>
+        <extensions>
+          <geotracker:meta c="0.76" s="9.54" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27231545" lon="69.29083083">
+        <ele>387</ele>
+        <time>2026-08-03T11:38:42Z</time>
+        <extensions>
+          <geotracker:meta c="0.77" s="9.16" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27243627" lon="69.29097952">
+        <ele>387</ele>
+        <time>2026-08-03T11:38:44Z</time>
+        <extensions>
+          <geotracker:meta c="0.77" s="8.87" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.2725537" lon="69.29113199">
+        <ele>386</ele>
+        <time>2026-08-03T11:38:46Z</time>
+        <extensions>
+          <geotracker:meta c="0.77" s="9.05" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27266942" lon="69.29126577">
+        <ele>385</ele>
+        <time>2026-08-03T11:38:48Z</time>
+        <extensions>
+          <geotracker:meta c="0.77" s="8.7" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.272778" lon="69.2914153">
+        <ele>386</ele>
+        <time>2026-08-03T11:38:50Z</time>
+        <extensions>
+          <geotracker:meta c="0.77" s="8.99" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27288877" lon="69.29155855">
+        <ele>385</ele>
+        <time>2026-08-03T11:38:52Z</time>
+        <extensions>
+          <geotracker:meta c="0.76" s="8.85" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27300377" lon="69.29170917">
+        <ele>387</ele>
+        <time>2026-08-03T11:38:54Z</time>
+        <extensions>
+          <geotracker:meta c="0.76" s="8.47" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27310469" lon="69.29184806">
+        <ele>387</ele>
+        <time>2026-08-03T11:38:56Z</time>
+        <extensions>
+          <geotracker:meta c="0.76" s="9.17" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.2732253" lon="69.29199893">
+        <ele>388</ele>
+        <time>2026-08-03T11:38:58Z</time>
+        <extensions>
+          <geotracker:meta c="0.77" s="9.07" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27334039" lon="69.29214">
+        <ele>388</ele>
+        <time>2026-08-03T11:39:00Z</time>
+        <extensions>
+          <geotracker:meta c="0.77" s="9.01" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27346138" lon="69.29228442">
+        <ele>389</ele>
+        <time>2026-08-03T11:39:02Z</time>
+        <extensions>
+          <geotracker:meta c="0.76" s="8.74" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27357575" lon="69.29240151">
+        <ele>389</ele>
+        <time>2026-08-03T11:39:04Z</time>
+        <extensions>
+          <geotracker:meta c="0.76" s="7.78" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27367805" lon="69.29251333">
+        <ele>389</ele>
+        <time>2026-08-03T11:39:06Z</time>
+        <extensions>
+          <geotracker:meta c="0.76" s="7.25" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.2737734" lon="69.29261902">
+        <ele>389</ele>
+        <time>2026-08-03T11:39:08Z</time>
+        <extensions>
+          <geotracker:meta c="0.76" s="6.5" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27384515" lon="69.29272103">
+        <ele>390</ele>
+        <time>2026-08-03T11:39:10Z</time>
+        <extensions>
+          <geotracker:meta c="0.75" s="4.84" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.2739122" lon="69.29280301">
+        <ele>389</ele>
+        <time>2026-08-03T11:39:13Z</time>
+        <extensions>
+          <geotracker:meta c="0.75" s="1.87" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27395277" lon="69.29291918">
+        <ele>387</ele>
+        <time>2026-08-03T11:39:36Z</time>
+        <extensions>
+          <geotracker:meta c="0.73" s="3.78" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.2740259" lon="69.29300392">
+        <ele>387</ele>
+        <time>2026-08-03T11:39:38Z</time>
+        <extensions>
+          <geotracker:meta c="0.76" s="5.36" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27410452" lon="69.29309151">
+        <ele>388</ele>
+        <time>2026-08-03T11:39:40Z</time>
+        <extensions>
+          <geotracker:meta c="0.74" s="6.53" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27420242" lon="69.29321045">
+        <ele>388</ele>
+        <time>2026-08-03T11:39:42Z</time>
+        <extensions>
+          <geotracker:meta c="0.71" s="7.39" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27431294" lon="69.29335772">
+        <ele>388</ele>
+        <time>2026-08-03T11:39:44Z</time>
+        <extensions>
+          <geotracker:meta c="0.76" s="8.39" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27443519" lon="69.293506">
+        <ele>388</ele>
+        <time>2026-08-03T11:39:46Z</time>
+        <extensions>
+          <geotracker:meta c="0.77" s="9.23" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27456628" lon="69.29367766">
+        <ele>390</ele>
+        <time>2026-08-03T11:39:48Z</time>
+        <extensions>
+          <geotracker:meta c="0.77" s="10.04" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.2746447" lon="69.29376734">
+        <ele>388</ele>
+        <time>2026-08-03T11:39:49Z</time>
+        <extensions>
+          <geotracker:meta c="0.76" s="10.11" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27470882" lon="69.29385929">
+        <ele>386</ele>
+        <time>2026-08-03T11:39:50Z</time>
+        <extensions>
+          <geotracker:meta c="0.78" s="10.08" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27477072" lon="69.29395929">
+        <ele>386</ele>
+        <time>2026-08-03T11:39:51Z</time>
+        <extensions>
+          <geotracker:meta c="0.75" s="9.78" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27490294" lon="69.29410807">
+        <ele>387</ele>
+        <time>2026-08-03T11:39:53Z</time>
+        <extensions>
+          <geotracker:meta c="0.76" s="9.56" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27503462" lon="69.29427437">
+        <ele>387</ele>
+        <time>2026-08-03T11:39:55Z</time>
+        <extensions>
+          <geotracker:meta c="0.77" s="9.55" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27516148" lon="69.29442801">
+        <ele>387</ele>
+        <time>2026-08-03T11:39:57Z</time>
+        <extensions>
+          <geotracker:meta c="0.76" s="9.84" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27522925" lon="69.29451308">
+        <ele>387</ele>
+        <time>2026-08-03T11:39:58Z</time>
+        <extensions>
+          <geotracker:meta c="0.75" s="10.04" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27536001" lon="69.29467267">
+        <ele>387</ele>
+        <time>2026-08-03T11:40:00Z</time>
+        <extensions>
+          <geotracker:meta c="0.77" s="9.41" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27547895" lon="69.294816">
+        <ele>387</ele>
+        <time>2026-08-03T11:40:02Z</time>
+        <extensions>
+          <geotracker:meta c="0.73" s="9.09" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27560799" lon="69.29496604">
+        <ele>386</ele>
+        <time>2026-08-03T11:40:04Z</time>
+        <extensions>
+          <geotracker:meta c="0.71" s="9.44" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27567575" lon="69.29505514">
+        <ele>385</ele>
+        <time>2026-08-03T11:40:05Z</time>
+        <extensions>
+          <geotracker:meta c="0.75" s="9.46" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27579716" lon="69.29521071">
+        <ele>385</ele>
+        <time>2026-08-03T11:40:07Z</time>
+        <extensions>
+          <geotracker:meta c="0.76" s="9.74" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27590927" lon="69.2953843">
+        <ele>385</ele>
+        <time>2026-08-03T11:40:09Z</time>
+        <extensions>
+          <geotracker:meta c="0.76" s="9.84" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.2759757" lon="69.29547474">
+        <ele>385</ele>
+        <time>2026-08-03T11:40:10Z</time>
+        <extensions>
+          <geotracker:meta c="0.75" s="10.01" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27609916" lon="69.29562788">
+        <ele>384</ele>
+        <time>2026-08-03T11:40:12Z</time>
+        <extensions>
+          <geotracker:meta c="0.78" s="8.63" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27621551" lon="69.29578965">
+        <ele>385</ele>
+        <time>2026-08-03T11:40:14Z</time>
+        <extensions>
+          <geotracker:meta c="0.76" s="9.43" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27633633" lon="69.29594781">
+        <ele>386</ele>
+        <time>2026-08-03T11:40:16Z</time>
+        <extensions>
+          <geotracker:meta c="0.76" s="9.22" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27644789" lon="69.29608184">
+        <ele>386</ele>
+        <time>2026-08-03T11:40:18Z</time>
+        <extensions>
+          <geotracker:meta c="0.76" s="9.78" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27658494" lon="69.29622743">
+        <ele>386</ele>
+        <time>2026-08-03T11:40:20Z</time>
+        <extensions>
+          <geotracker:meta c="0.77" s="9.33" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27665057" lon="69.2963115">
+        <ele>386</ele>
+        <time>2026-08-03T11:40:21Z</time>
+        <extensions>
+          <geotracker:meta c="0.79" s="9.36" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27672161" lon="69.29639004">
+        <ele>386</ele>
+        <time>2026-08-03T11:40:22Z</time>
+        <extensions>
+          <geotracker:meta c="0.76" s="9.22" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27683908" lon="69.29654955">
+        <ele>386</ele>
+        <time>2026-08-03T11:40:24Z</time>
+        <extensions>
+          <geotracker:meta c="0.78" s="9.08" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27694754" lon="69.29670235">
+        <ele>385</ele>
+        <time>2026-08-03T11:40:26Z</time>
+        <extensions>
+          <geotracker:meta c="0.7" s="8.83" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27705814" lon="69.29682288">
+        <ele>386</ele>
+        <time>2026-08-03T11:40:28Z</time>
+        <extensions>
+          <geotracker:meta c="0.8" s="7.77" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27714045" lon="69.29692967">
+        <ele>387</ele>
+        <time>2026-08-03T11:40:30Z</time>
+        <extensions>
+          <geotracker:meta c="0.78" s="5.44" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.277206" lon="69.29702112">
+        <ele>388</ele>
+        <time>2026-08-03T11:40:34Z</time>
+        <extensions>
+          <geotracker:meta c="0.76" s="1" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.2772829" lon="69.29711424">
+        <ele>389</ele>
+        <time>2026-08-03T11:41:20Z</time>
+        <extensions>
+          <geotracker:meta c="0.73" s="4.91" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27736471" lon="69.2971942">
+        <ele>389</ele>
+        <time>2026-08-03T11:41:22Z</time>
+        <extensions>
+          <geotracker:meta c="0.74" s="6.49" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.2774836" lon="69.29732312">
+        <ele>390</ele>
+        <time>2026-08-03T11:41:24Z</time>
+        <extensions>
+          <geotracker:meta c="0.74" s="8.67" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27759982" lon="69.29748933">
+        <ele>391</ele>
+        <time>2026-08-03T11:41:26Z</time>
+        <extensions>
+          <geotracker:meta c="0.75" s="8.69" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27772106" lon="69.29764003">
+        <ele>393</ele>
+        <time>2026-08-03T11:41:28Z</time>
+        <extensions>
+          <geotracker:meta c="0.76" s="9.26" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27779021" lon="69.29772167">
+        <ele>392</ele>
+        <time>2026-08-03T11:41:29Z</time>
+        <extensions>
+          <geotracker:meta c="0.78" s="9.61" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27791334" lon="69.29788328">
+        <ele>393</ele>
+        <time>2026-08-03T11:41:31Z</time>
+        <extensions>
+          <geotracker:meta c="0.79" s="9.82" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27804456" lon="69.29803214">
+        <ele>393</ele>
+        <time>2026-08-03T11:41:33Z</time>
+        <extensions>
+          <geotracker:meta c="0.77" s="9.53" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.2781612" lon="69.29820162">
+        <ele>393</ele>
+        <time>2026-08-03T11:41:35Z</time>
+        <extensions>
+          <geotracker:meta c="0.78" s="8.76" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27827481" lon="69.29836205">
+        <ele>393</ele>
+        <time>2026-08-03T11:41:37Z</time>
+        <extensions>
+          <geotracker:meta c="0.78" s="8.79" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27838428" lon="69.29850454">
+        <ele>393</ele>
+        <time>2026-08-03T11:41:39Z</time>
+        <extensions>
+          <geotracker:meta c="0.79" s="8.7" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27849484" lon="69.29865684">
+        <ele>393</ele>
+        <time>2026-08-03T11:41:41Z</time>
+        <extensions>
+          <geotracker:meta c="0.79" s="9.44" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27860862" lon="69.29881652">
+        <ele>393</ele>
+        <time>2026-08-03T11:41:43Z</time>
+        <extensions>
+          <geotracker:meta c="0.81" s="9.1" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27867015" lon="69.29890553">
+        <ele>394</ele>
+        <time>2026-08-03T11:41:44Z</time>
+        <extensions>
+          <geotracker:meta c="0.81" s="9.14" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27878506" lon="69.29907007">
+        <ele>394</ele>
+        <time>2026-08-03T11:41:46Z</time>
+        <extensions>
+          <geotracker:meta c="0.81" s="9.23" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27889759" lon="69.29922061">
+        <ele>393</ele>
+        <time>2026-08-03T11:41:48Z</time>
+        <extensions>
+          <geotracker:meta c="0.81" s="9.22" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27901988" lon="69.29937601">
+        <ele>394</ele>
+        <time>2026-08-03T11:41:50Z</time>
+        <extensions>
+          <geotracker:meta c="0.79" s="9.49" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27913869" lon="69.29953476">
+        <ele>394</ele>
+        <time>2026-08-03T11:41:52Z</time>
+        <extensions>
+          <geotracker:meta c="0.8" s="9.51" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.2792529" lon="69.29970483">
+        <ele>395</ele>
+        <time>2026-08-03T11:41:54Z</time>
+        <extensions>
+          <geotracker:meta c="0.79" s="9.31" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27936949" lon="69.29986292">
+        <ele>395</ele>
+        <time>2026-08-03T11:41:56Z</time>
+        <extensions>
+          <geotracker:meta c="0.81" s="9.28" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27948621" lon="69.30002309">
+        <ele>396</ele>
+        <time>2026-08-03T11:41:58Z</time>
+        <extensions>
+          <geotracker:meta c="0.82" s="8.96" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.2796085" lon="69.30017296">
+        <ele>396</ele>
+        <time>2026-08-03T11:42:00Z</time>
+        <extensions>
+          <geotracker:meta c="0.81" s="9" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27972576" lon="69.30032476">
+        <ele>397</ele>
+        <time>2026-08-03T11:42:02Z</time>
+        <extensions>
+          <geotracker:meta c="0.8" s="9.11" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27985216" lon="69.30048754">
+        <ele>397</ele>
+        <time>2026-08-03T11:42:04Z</time>
+        <extensions>
+          <geotracker:meta c="0.79" s="9.85" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.27997898" lon="69.30064704">
+        <ele>397</ele>
+        <time>2026-08-03T11:42:06Z</time>
+        <extensions>
+          <geotracker:meta c="0.78" s="9.76" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.28004855" lon="69.30072533">
+        <ele>397</ele>
+        <time>2026-08-03T11:42:07Z</time>
+        <extensions>
+          <geotracker:meta c="0.78" s="9.74" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.28016703" lon="69.30090797">
+        <ele>399</ele>
+        <time>2026-08-03T11:42:09Z</time>
+        <extensions>
+          <geotracker:meta c="0.79" s="9.41" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.28028232" lon="69.30107326">
+        <ele>400</ele>
+        <time>2026-08-03T11:42:11Z</time>
+        <extensions>
+          <geotracker:meta c="0.79" s="9.25" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.2803516" lon="69.30115557">
+        <ele>400</ele>
+        <time>2026-08-03T11:42:12Z</time>
+        <extensions>
+          <geotracker:meta c="0.8" s="9.29" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.28047096" lon="69.30131868">
+        <ele>400</ele>
+        <time>2026-08-03T11:42:14Z</time>
+        <extensions>
+          <geotracker:meta c="0.79" s="9.24" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.28058679" lon="69.30147769">
+        <ele>400</ele>
+        <time>2026-08-03T11:42:16Z</time>
+        <extensions>
+          <geotracker:meta c="0.79" s="9.29" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.28069203" lon="69.30165304">
+        <ele>401</ele>
+        <time>2026-08-03T11:42:18Z</time>
+        <extensions>
+          <geotracker:meta c="0.81" s="9.49" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.28080485" lon="69.30182948">
+        <ele>400</ele>
+        <time>2026-08-03T11:42:20Z</time>
+        <extensions>
+          <geotracker:meta c="0.83" s="9.5" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.28090937" lon="69.30199318">
+        <ele>401</ele>
+        <time>2026-08-03T11:42:22Z</time>
+        <extensions>
+          <geotracker:meta c="0.81" s="9.61" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.28098338" lon="69.30207565">
+        <ele>401</ele>
+        <time>2026-08-03T11:42:23Z</time>
+        <extensions>
+          <geotracker:meta c="0.82" s="9.67" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.28105061" lon="69.30217364">
+        <ele>400</ele>
+        <time>2026-08-03T11:42:24Z</time>
+        <extensions>
+          <geotracker:meta c="0.79" s="9.53" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.28117755" lon="69.30232342">
+        <ele>400</ele>
+        <time>2026-08-03T11:42:26Z</time>
+        <extensions>
+          <geotracker:meta c="0.8" s="9.64" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.28129339" lon="69.30248888">
+        <ele>400</ele>
+        <time>2026-08-03T11:42:28Z</time>
+        <extensions>
+          <geotracker:meta c="0.8" s="9.4" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.28140332" lon="69.30264537">
+        <ele>402</ele>
+        <time>2026-08-03T11:42:30Z</time>
+        <extensions>
+          <geotracker:meta c="0.78" s="9.4" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.28151559" lon="69.30277797">
+        <ele>401</ele>
+        <time>2026-08-03T11:42:32Z</time>
+        <extensions>
+          <geotracker:meta c="0.76" s="8.91" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.28161584" lon="69.3029182">
+        <ele>400</ele>
+        <time>2026-08-03T11:42:34Z</time>
+        <extensions>
+          <geotracker:meta c="0.79" s="7.85" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.28169635" lon="69.30301543">
+        <ele>401</ele>
+        <time>2026-08-03T11:42:36Z</time>
+        <extensions>
+          <geotracker:meta c="0.81" s="5.33" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="41.28175871" lon="69.30310202">
+        <ele>399</ele>
+        <time>2026-08-03T11:42:42Z</time>
+        <extensions>
+          <geotracker:meta c="0.81" s="1.99" />
+        </extensions>
+      </trkpt>
+    </trkseg>
+  </trk>
+</gpx>
