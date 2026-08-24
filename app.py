@@ -25,7 +25,7 @@ from smartroad.geometry.ipm import Camera
 from smartroad.pci.engine import RATING_SCALE
 from smartroad.pci.from_detections import pci_from_detections
 from smartroad.repair.explain import brief, render
-from smartroad.repair.plan import compare
+from smartroad.repair.plan import PLAN_DEFAULT_YEARS, compare
 from smartroad.repair.recommend import NONE, recommend
 from smartroad.survey.video import extract_frames, probe_video
 
@@ -323,9 +323,6 @@ def breakdown(result, dets) -> None:
                 unsafe_allow_html=True)
 
 
-PLAN_YEARS = 10
-
-
 def forecast_row(strategy, worst: float, best: float) -> str:
     """One strategy as a row of year cells coloured by condition.
 
@@ -389,9 +386,9 @@ def repair_card(result) -> None:
         f'<span style="opacity:.6">(Soataliyev 2024, Table 3.1)</span>'
         f'</div>', unsafe_allow_html=True)
 
-    plans = compare(rec.pci_now, recommended=rec.rung, years=PLAN_YEARS)
+    plans = compare(rec.pci_now, recommended=rec.rung, years=PLAN_DEFAULT_YEARS)
     every = [p.pci for s in plans.values() for p in s.points]
-    st.markdown(f"##### Next {PLAN_YEARS} years")
+    st.markdown(f"##### Next {PLAN_DEFAULT_YEARS} years")
     st.markdown("".join(forecast_row(s, min(every), max(every))
                         for s in plans.values()), unsafe_allow_html=True)
     st.markdown('<div class="sr-note">Decline at the rate Soataliyev measured '

@@ -372,8 +372,19 @@ def _caveats(assessment: Any, actions: Sequence[Action], rung: Rung) -> list[str
             f"not predict it; the recommendation moves with that choice, so run "
             f"it at low and at high to see the range"))
 
+    if not actions:
+        # Graded from a score with no distress behind it -- a hand survey read
+        # from a spreadsheet, or a section carried as a number. The ladder then
+        # has only the PCI floor to go on, and saying so matters: naming the
+        # detector's blind spots here would be a claim about a detector that
+        # never ran.
+        out.append(Caveat("no_distress_detail",
+            "this was graded from a score alone, with no record of which "
+            "distresses produced it, so the treatment follows the overall "
+            "condition rather than the mechanism; a distress mix would sharpen it"))
+
     found = {a.distress for a in actions}
-    if "block_cracking" not in found:
+    if actions and "block_cracking" not in found:
         out.append(Caveat("no_block_cracking",
             "no block cracking was found; the detector has not been trained to "
             "the point of finding it, and on Yangizamon the hand survey put it "

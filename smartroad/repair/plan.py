@@ -46,6 +46,12 @@ Model = Literal["linear", "aged"]
 #: because deferring a cost is most of what waiting buys.
 DEFAULT_DISCOUNT = 0.0
 
+#: The horizon everything defaults to. Ten years because that is roughly the
+#: span over which the Uzbek linear rate takes a road from Fair to Very Poor,
+#: so it is long enough for doing nothing to have a visible consequence and
+#: short enough that a road authority's own planning cycle covers it.
+PLAN_DEFAULT_YEARS = 10
+
 
 @dataclass(frozen=True)
 class Intervention:

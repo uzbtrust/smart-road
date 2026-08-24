@@ -406,3 +406,24 @@ def test_rescue_beats_prevention_on_points_per_unit_this_year():
     failed = recommend(bare(15.0))
     assert failed.gain > fair.gain
     assert failed.points_per_unit > fair.points_per_unit
+
+
+def test_a_score_with_no_distress_behind_it_says_so():
+    """Grading from a spreadsheet figure is a real path -- the hand survey
+    arrives that way -- and the ladder then has only the PCI floor to go on."""
+    r = recommend(bare(40.0))
+    assert any(c.key == "no_distress_detail" for c in r.caveats)
+
+
+def test_it_does_not_blame_a_detector_that_never_ran():
+    """The block-cracking caveat names the detector's blind spot. On a hand
+    survey no detector was involved, and saying one missed something is a claim
+    about a thing that did not happen."""
+    r = recommend(bare(40.0))
+    assert not any(c.key == "no_block_cracking" for c in r.caveats)
+
+
+def test_a_detector_run_without_block_cracking_still_says_so():
+    r = recommend(graded("alligator_cracking", "medium", 10.0))
+    assert any(c.key == "no_block_cracking" for c in r.caveats)
+    assert not any(c.key == "no_distress_detail" for c in r.caveats)

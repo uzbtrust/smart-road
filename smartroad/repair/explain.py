@@ -113,6 +113,15 @@ CAVEAT_TEXT: dict[str, dict[str, str]] = {
         "ru": "детектор не предсказывает степень, поэтому все дефекты оценены "
               "одинаково; рекомендация зависит от этого выбора — пересчитайте "
               "её при низкой и высокой степени"},
+    "no_distress_detail": {
+        "uz": "bu faqat ball asosida baholandi — qaysi nuqsonlar shu ballni "
+              "bergani qayd etilmagan, shuning uchun ta'mir turi mexanizmdan "
+              "emas, umumiy holatdan kelib chiqadi; nuqsonlar ro'yxati bo'lsa "
+              "tavsiya aniqroq bo'lardi",
+        "ru": "оценка сделана только по баллу — какие дефекты его дали, не "
+              "зафиксировано, поэтому вид ремонта следует из общего состояния, "
+              "а не из механизма разрушения; перечень дефектов уточнил бы "
+              "рекомендацию"},
     "no_block_cracking": {
         "uz": "bloksimon yoriq topilmadi; model uni topadigan darajada "
               "o'qitilmagan, Yangizamonda esa qo'l o'lchovida u CDL ning 46 % i "
