@@ -1,0 +1,111 @@
+{
+  "video": "yangizamon_2026-08-03_fwd_pass2_iphone.mov",
+  "measured_at": "2026-08-24 22:48",
+  "settings": {
+    "every_s": 1.0,
+    "every_m": 3.83,
+    "section_m": 300.0,
+    "severity": "medium",
+    "sky_cut_off": 0.45,
+    "effective_band_m": [
+      3.0,
+      6.83
+    ]
+  },
+  "frames": 491,
+  "detections": 866,
+  "severity_source": {
+    "measured": 325,
+    "assumed": 191
+  },
+  "by_class": {
+    "longitudinal_transverse_crack": 581,
+    "weathering_raveling": 90,
+    "marking_manhole": 80,
+    "patching": 48,
+    "alligator_crack": 45,
+    "pothole": 13,
+    "block_crack": 6,
+    "lane_shoulder_drop_off": 3
+  },
+  "seconds": 115.7,
+  "coverage": {
+    "span_m": 1810.794,
+    "covered_m": 1810.794,
+    "gap_m": 0.0,
+    "coverage_fraction": 1.0,
+    "largest_gap_m": 0.0
+  },
+  "sections": [
+    {
+      "index": 1,
+      "start_m": 4.9,
+      "end_m": 304.9,
+      "frames": 82,
+      "area_m2": 2285.4,
+      "coverage": 1.0,
+      "pci": 83.9,
+      "rating": "Satisfactory"
+    },
+    {
+      "index": 2,
+      "start_m": 304.9,
+      "end_m": 604.9,
+      "frames": 82,
+      "area_m2": 2284.6,
+      "coverage": 1.0,
+      "pci": 81.6,
+      "rating": "Satisfactory"
+    },
+    {
+      "index": 3,
+      "start_m": 604.9,
+      "end_m": 904.9,
+      "frames": 83,
+      "area_m2": 2287.8,
+      "coverage": 1.0,
+      "pci": 77.8,
+      "rating": "Satisfactory"
+    },
+    {
+      "index": 4,
+      "start_m": 904.9,
+      "end_m": 1204.9,
+      "frames": 81,
+      "area_m2": 2281.3,
+      "coverage": 1.0,
+      "pci": 73.1,
+      "rating": "Satisfactory"
+    },
+    {
+      "index": 5,
+      "start_m": 1204.9,
+      "end_m": 1504.9,
+      "frames": 82,
+      "area_m2": 2287.0,
+      "coverage": 0.999,
+      "pci": 79.6,
+      "rating": "Satisfactory"
+    },
+    {
+      "index": 6,
+      "start_m": 1504.9,
+      "end_m": 1804.9,
+      "frames": 83,
+      "area_m2": 2286.8,
+      "coverage": 1.0,
+      "pci": 81.1,
+      "rating": "Satisfactory"
+    },
+    {
+      "index": 7,
+      "start_m": 1804.9,
+      "end_m": 1815.7,
+      "frames": 3,
+      "area_m2": 82.8,
+      "coverage": 1.0,
+      "pci": 92.9,
+      "rating": "Good"
+    }
+  ]
+}

@@ -240,15 +240,17 @@ class SectionAssessment:
 def assess_sections(sections: list["Section"], detections_by_frame, camera, *,
                     severity: str, class_names: dict[int, str],
                     roi: tuple[int, int, int, int] | None = None,
-                    images_by_frame=None) -> list[SectionAssessment]:
+                    severities_by_frame=None) -> list[SectionAssessment]:
     """Grade each section from the frames that measured it.
 
     `detections_by_frame` maps a frame's `t_s` to its detections.
-    `images_by_frame` maps the same key to the frame itself, and supplying it
-    lets severity be measured from crack width instead of assumed. It is
-    optional because a caller that has already discarded the pixels -- a
-    re-grade from stored detections, say -- can still produce a section PCI,
-    and should not be forced to decode the video again to do it.
+    `severities_by_frame` maps the same key to a list from `measure_severities`,
+    parallel to that frame's detections, and supplying it grades the cracks on
+    their measured width instead of on the caller's assumption. It is a list of
+    severities rather than the frame itself so the pixels can be released as
+    soon as they have been measured: a frame is quantified once per chainage
+    slice it touches, and holding every decoded frame until the last slice is
+    graded costs 1.4 GB on a two-kilometre street.
 
     Quantities are summed across the section's slices and divided by the total
     area those slices inspected, which is the density ASTM asks for -- amount
@@ -281,10 +283,11 @@ def assess_sections(sections: list["Section"], detections_by_frame, camera, *,
                     excluded.get("slice outside the searched region", 0) + 1
                 continue
             dets = detections_by_frame.get(window.frame.t_s, ())
-            image = (images_by_frame or {}).get(window.frame.t_s)
+            sevs = (severities_by_frame or {}).get(window.frame.t_s)
             quantities, slice_area, slice_excluded, slice_source = quantify(
                 dets, camera, severity=severity, class_names=class_names,
-                roi=roi, near_m=window.near_m, far_m=window.far_m, image=image)
+                roi=roi, near_m=window.near_m, far_m=window.far_m,
+                severities=sevs)
             area += slice_area
             for name, n in slice_excluded.items():
                 excluded[name] = excluded.get(name, 0) + n

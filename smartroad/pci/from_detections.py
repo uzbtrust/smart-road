@@ -144,7 +144,8 @@ def inspected_area_m2(cam: Camera, roi: tuple[int, int, int, int] | None = None,
 def quantify(detections: Sequence, camera: Camera, *, severity: str,
              class_names: dict[int, str], roi: tuple[int, int, int, int] | None = None,
              near_m: float = 3.0, far_m: float = 15.0,
-             image=None) -> tuple[list[Quantity], float, dict[str, int], dict[str, int]]:
+             image=None, severities: Sequence[str | None] | None = None
+             ) -> tuple[list[Quantity], float, dict[str, int], dict[str, int]]:
     """Group detections into per-distress-and-severity quantities and densities.
 
     Returns the quantities, the inspected ground area, a count of what was
@@ -153,7 +154,11 @@ def quantify(detections: Sequence, camera: Camera, *, severity: str,
     do a measured severity and an assumed one, so the caller can see both.
 
     Pass `image` -- the full frame the boxes were detected in -- to measure
-    severity instead of assuming it. Grouping is by (distress, severity) rather
+    severity instead of assuming it. Or pass `severities`, a list parallel to
+    `detections` from `measure_severities`, when the same detections are
+    quantified more than once: a survey grades each frame against several
+    chainage slices, and measuring the same crack once per slice costs the same
+    work again and needs the pixels kept alive to do it. Grouping is by (distress, severity) rather
     than by distress alone, because with measurement the same distress can now
     appear at two severities in one frame, and ASTM 9.1 totals quantities of
     the same type *and* severity before taking a density. Two severities of one
@@ -169,7 +174,11 @@ def quantify(detections: Sequence, camera: Camera, *, severity: str,
     excluded: dict[str, int] = {}
     source: dict[str, int] = {}
 
-    for det in detections:
+    if severities is not None and len(severities) != len(detections):
+        raise ValueError(f"severities has {len(severities)} entries for "
+                         f"{len(detections)} detections")
+
+    for i, det in enumerate(detections):
         name = class_names.get(det.class_id, str(det.class_id))
         distress = CLASS_TO_DISTRESS.get(name)
         if distress is None:
@@ -192,7 +201,8 @@ def quantify(detections: Sequence, camera: Camera, *, severity: str,
         # whether the answer differs from the assumption: a measured "low" on a
         # frame assumed low is still a measured one, and comparing the strings
         # would book it as an assumption.
-        measured = _severity_of(distress, det, camera, image)
+        measured = (severities[i] if severities is not None
+                    else _severity_of(distress, det, camera, image))
         origin = "assumed" if measured is None else "measured"
         source[origin] = source.get(origin, 0) + 1
         sev = measured or severity
@@ -207,6 +217,28 @@ def quantify(detections: Sequence, camera: Camera, *, severity: str,
         for (d, sev), a in sorted(totals.items())
     ]
     return quantities, area_m2, excluded, source
+
+
+def measure_severities(detections: Sequence, camera: Camera, *,
+                       class_names: dict[int, str], image) -> list[str | None]:
+    """Measure each detection's severity once, for reuse across slices.
+
+    Returns a list parallel to `detections`, None where the severity could not
+    be measured. Hand it back to `quantify` as `severities=`.
+
+    This exists because of memory, not tidiness. A survey quantifies one frame
+    against every chainage slice it touches, and doing the measurement inside
+    `quantify` would mean holding all the decoded frames until the last slice
+    is graded -- 1.4 GB for a two-kilometre street. Measuring at detection time
+    and keeping three strings per frame instead costs nothing.
+    """
+    out: list[str | None] = []
+    for det in detections:
+        name = class_names.get(det.class_id, str(det.class_id))
+        distress = CLASS_TO_DISTRESS.get(name)
+        out.append(None if distress is None
+                   else _severity_of(distress, det, camera, image))
+    return out
 
 
 def _severity_of(distress: str, det, camera: Camera, image) -> str | None:

@@ -41,6 +41,7 @@ def measure(video: Path, gpx: Path, *, every_s: float, section_m: float,
     from smartroad.detect.tiled import detect_tiled, road_roi
     from smartroad.geometry.ipm import Camera
     from smartroad.survey.frames import locate_frames
+    from smartroad.pci.from_detections import measure_severities
     from smartroad.survey.sections import (assess_sections, coverage_report,
                                            disjoint_windows, effective_band,
                                            split_into_sections)
@@ -68,7 +69,7 @@ def measure(video: Path, gpx: Path, *, every_s: float, section_m: float,
     at_times = [f.t_s for f in geo] if every_m else None
 
     started = time.time()
-    by_frame, camera, roi = {}, None, None
+    by_frame, sev_by_frame, camera, roi = {}, {}, None, None
     for t_s, pil in iter_frames(video, every_s=every_s, long_side=1280,
                                 at_times=at_times):
         frame = np.asarray(pil.convert("RGB"))
@@ -80,13 +81,18 @@ def measure(video: Path, gpx: Path, *, every_s: float, section_m: float,
         by_frame[t_s] = detect_tiled(model, frame, tile=640, overlap=0.2, roi=roi,
                                      conf=0.25, classes=tuple(range(8)),
                                      device=_device())
+        # Measured here, while the pixels are in hand, and the frame is then
+        # released. Grading happens later and per chainage slice.
+        sev_by_frame[t_s] = measure_severities(
+            by_frame[t_s], camera, class_names=names, image=frame)
     elapsed = time.time() - started
 
     near, far = effective_band(camera, roi, 3.0, 15.0)
     windows = disjoint_windows(geo, near_m=near, far_m=far)
     sections = split_into_sections(windows, section_m=section_m)
     graded = assess_sections(sections, by_frame, camera, severity=severity,
-                             class_names=names, roi=roi)
+                             class_names=names, roi=roi,
+                             severities_by_frame=sev_by_frame)
 
     found: dict[str, int] = {}
     for dets in by_frame.values():
@@ -104,6 +110,9 @@ def measure(video: Path, gpx: Path, *, every_s: float, section_m: float,
                      "effective_band_m": [round(near, 2), round(far, 2)]},
         "frames": len(geo),
         "detections": sum(len(v) for v in by_frame.values()),
+        "severity_source": {
+            k: sum(a.severity_source.get(k, 0) for a in graded)
+            for k in ("measured", "assumed")},
         "by_class": dict(sorted(found.items(), key=lambda kv: -kv[1])),
         "seconds": round(elapsed, 1),
         "coverage": {k: round(v, 3) for k, v in
