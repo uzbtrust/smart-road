@@ -150,8 +150,10 @@ def report(run: dict, previous: dict | None = None) -> None:
           f"{run['coverage']['coverage_fraction'] * 100:.1f}% of "
           f"{run['coverage']['span_m']:.0f} m")
     if run["by_class"]:
+        # Every class, however small: a truncated list read as complete is
+        # how "block cracking: 0" got recorded for a run that found 6.
         print("  found: " + ", ".join(f"{k} {v}" for k, v in
-                                      list(run["by_class"].items())[:6]))
+                                      run["by_class"].items()))
     if "block_crack" not in run["by_class"]:
         print("  block cracking: none — 46 % of the hand survey's deduct total")
 

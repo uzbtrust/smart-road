@@ -121,7 +121,7 @@ raqamlar shunchaki noto'g'ri emas, **beqaror** ham edi — o'lchov yo'lning
 qaysi yarmiga tushganiga bog'liq edi.
 
 Endi butun ko'cha o'lchanadi va farqning sababi bittagina qoldi: **model**.
-491 kadrda bloksimon yoriq **nol marta** topildi, professorning qo'l
+491 kadrda bloksimon yoriq atigi **6 marta** topildi (zichlikka hissasi 0.00 %; avval "nol" deb yozilgan edi — hisobot sinf ro'yxatini 6 ta bilan kesgani uchun), professorning qo'l
 o'lchovida esa u CDL ning 46 % i. Qolgan +25 punkt shundan va jiddiylikni
 taxmin qilishdan kelib chiqadi — namuna olishdan emas.
 
