@@ -15,8 +15,8 @@ ultralytics==8.4.115
 ultralytics-thop==2.1.6
 opencv-python-headless==5.0.0.93
 numpy==2.5.1
-pillow==12.3.0
+pillow==13.0.0
 matplotlib==3.11.1
 PyYAML==6.0.3
 huggingface_hub>=0.26
-streamlit>=1.40
+streamlit>=1.66.1
