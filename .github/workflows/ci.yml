@@ -21,7 +21,7 @@ jobs:
       # Torch is a ~2 GB download and only the detector needs it, so CI installs
       # the light half and skips the tests that ask for a model.
       - name: Install
-        run: pip install numpy pillow openpyxl pyyaml pytest
+        run: pip install numpy pillow openpyxl pyyaml pytest opencv-python-headless
 
       - name: Test
         run: pytest tests -q
